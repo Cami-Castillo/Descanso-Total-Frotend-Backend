@@ -8,7 +8,7 @@ Sistema web para la gestión de reservas y procesos operativos del Hotel Descans
 
 - Camila Castillo
 - Rubén Espejo
-- Benjamín Romero
+
 
 **Institución:** Duoc UC  
 **Asignatura:** Desarrollo Fullstack II – DSY1104  
