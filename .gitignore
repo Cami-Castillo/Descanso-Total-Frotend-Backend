@@ -1,0 +1,23 @@
+# Frontend
+node_modules/
+dist/
+coverage/
+
+# Backend
+target/
+datos/
+*.mv.db
+*.trace.db
+
+# Configuracion privada
+application-local.properties
+.env
+.env.*
+*.log
+
+# Archivos temporales
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+~$*

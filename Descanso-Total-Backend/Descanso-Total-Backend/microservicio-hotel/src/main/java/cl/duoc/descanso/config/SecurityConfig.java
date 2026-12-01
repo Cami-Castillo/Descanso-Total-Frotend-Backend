@@ -1,0 +1,69 @@
+package cl.duoc.descanso.config;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.*;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.server.resource.authentication.*;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import java.nio.charset.StandardCharsets;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import org.springframework.http.HttpMethod;
+@Configuration @EnableMethodSecurity
+@SecurityScheme(name="bearerAuth",type=SecuritySchemeType.HTTP,scheme="bearer",bearerFormat="JWT")
+public class SecurityConfig {
+ @Bean SecretKeySpec key(@Value("${app.jwt.secret}") String secret){ if(secret.getBytes(StandardCharsets.UTF_8).length<32)throw new IllegalArgumentException("JWT_SECRET requiere 32 bytes como mínimo");return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8),"HmacSHA256"); }
+ @Bean JwtDecoder decoder(SecretKeySpec key){var d=NimbusJwtDecoder.withSecretKey(key).build();d.setJwtValidator(JwtValidators.createDefaultWithIssuer("descanso-total"));return d;}
+ @Bean JwtEncoder encoder(SecretKeySpec key){return new NimbusJwtEncoder(new ImmutableSecret<>(key));}
+ @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
+ 
+@Bean
+SecurityFilterChain security(HttpSecurity http) throws Exception {
+
+    var roles = new JwtGrantedAuthoritiesConverter();
+    roles.setAuthoritiesClaimName("roles");
+    roles.setAuthorityPrefix("ROLE_");
+
+    var converter = new JwtAuthenticationConverter();
+    converter.setJwtGrantedAuthoritiesConverter(roles);
+
+    return http
+        .csrf(c -> c.disable())
+        .sessionManagement(s -> s.sessionCreationPolicy(
+            SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(a -> a
+
+            .requestMatchers(
+                "/api/v1/auth/login",
+                "/api/v1/auth/refresh",
+                "/api/v1/auth/logout",
+                "/api/v1/habitaciones/disponibles",
+                "/api/v1/habitaciones/catalogo",
+                "/swagger-ui/**",
+                "/swagger-ui.html",
+                "/v3/api-docs/**"
+            ).permitAll()
+
+            .requestMatchers(
+                HttpMethod.POST,
+                "/api/v1/reservas",
+                "/api/v1/reservas/consulta",
+                "/api/v1/reservas/modificar",
+                "/api/v1/reservas/cancelar",
+                "/api/v1/reservas/servicios"
+            ).permitAll()
+
+            .anyRequest().authenticated()
+        )
+        .oauth2ResourceServer(o -> o.jwt(
+            j -> j.jwtAuthenticationConverter(converter)))
+        .build();
+}
+
+}

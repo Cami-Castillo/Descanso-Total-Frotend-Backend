@@ -1,0 +1,7 @@
+node_modules/
+build/
+.env.local
+coverage/
+.karma-bundle.js
+.karma-bundle.css
+dist/

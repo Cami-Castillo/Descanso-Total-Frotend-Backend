@@ -1,0 +1,8 @@
+target/
+datos/
+.env
+*.log
+.idea/
+*.iml
+
+application-local.properties

@@ -1,0 +1,4 @@
+# Hotel Descanso Total — EV3 Frontend
+Continuación del React de EV2: se mantienen estilos, imágenes, páginas RF01–RF10 y navegación. RF07 corrige la duplicación de limpieza. Instalar Node.js 22 y ejecutar `npm ci`, `npm run dev` y abrir http://127.0.0.1:5173. Iniciar previamente los tres módulos del backend (ver su README). Vite usa proxy /api a Gateway 8080. Usar 127.0.0.1 consistentemente. `npm run build` genera dist; para producción configurar proxy /api y fallback de SPA en servidor HTTPS.
+
+La sesión se restaura mediante cookie de renovación HttpOnly; el token de acceso reside en memoria. Usuarios demo definidos en backend. No cargar datos reales. Los tests originales de EV2 prueban la lógica local y algunas páginas; requieren adaptación a fetch/mock para EV3. No se han ejecutado en esta entrega. El archivo src/data/reservas.js conserva funciones de EV2 como referencia de pruebas; las páginas integradas usan API para persistencia.

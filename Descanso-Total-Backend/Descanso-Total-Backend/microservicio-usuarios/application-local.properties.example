@@ -1,0 +1,8 @@
+# Copiar a application-local.properties en ambas carpetas.
+# Reemplazar por el mismo secreto aleatorio de al menos 32 bytes en ambos servicios.
+app.jwt.secret=REEMPLAZAR_POR_SECRETO_ALEATORIO_COMPARTIDO
+app.demo.password=REEMPLAZAR_CLAVE_DEMO
+# Para MySQL, descomentar y configurar URL, usuario y contraseña.
+# spring.datasource.url=jdbc:mysql://localhost:3306/descanso_usuarios
+# spring.datasource.username=
+# spring.datasource.password=
