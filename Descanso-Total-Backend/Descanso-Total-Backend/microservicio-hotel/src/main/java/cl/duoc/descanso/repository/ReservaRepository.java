@@ -4,8 +4,9 @@ import cl.duoc.descanso.model.Reserva;
 
 import jakarta.persistence.LockModeType;
 
-import java.util.Optional;
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -27,5 +28,9 @@ public interface ReservaRepository
             String codigo,
             Collection<String> estados,
             int huespedes
+    );
+
+    List<Reserva> findByPropietarioOrderByEntradaDesc(
+            String propietario
     );
 }

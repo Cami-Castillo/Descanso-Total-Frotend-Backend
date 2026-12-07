@@ -32,35 +32,14 @@ public class HotelController {
     private final HotelService service;
 
     public HotelController(HotelService service) {
-
         this.service = service;
     }
 
-    public record AccesoReserva(
-            String codigo,
-            String clave) {
-    }
-
-    public record ModificacionReserva(
-            String codigo,
-            String clave,
-            Reserva reserva) {
-    }
-
-    public record ServiciosReserva(
-            String codigo,
-            String clave,
-            List<DetalleServicio> servicios) {
-    }
-
-    public record Limpieza(
-            String persona,
-            String estado) {
+    public record Limpieza(String persona, String estado) {
     }
 
     @GetMapping("/habitaciones/catalogo")
     public List<HotelService.HabitacionPublica> catalogo() {
-
         return service.habitaciones();
     }
 
@@ -69,24 +48,15 @@ public class HotelController {
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate entrada,
-
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate salida,
-
             @RequestParam int personas) {
-
-        return service.disponibles(
-                entrada,
-                salida,
-                personas
-        );
+        return service.disponibles(entrada, salida, personas);
     }
 
     @GetMapping("/reservas")
-    public List<Reserva> listar(
-            Authentication authentication) {
-
+    public List<Reserva> listar(Authentication authentication) {
         return service.listar(authentication);
     }
 
@@ -94,23 +64,15 @@ public class HotelController {
     public Reserva buscar(
             @PathVariable String codigo,
             Authentication authentication) {
-
-        return service.buscar(
-                codigo,
-                authentication
-        );
+        return service.buscar(codigo, authentication);
     }
 
     @PostMapping("/reservas")
     @ResponseStatus(HttpStatus.CREATED)
-    public HotelService.ReservaCreada crear(
+    public Reserva crear(
             @RequestBody Reserva datos,
             Authentication authentication) {
-
-        return service.crear(
-                datos,
-                authentication
-        );
+        return service.crear(datos, authentication);
     }
 
     @PutMapping("/reservas/{codigo}")
@@ -118,23 +80,14 @@ public class HotelController {
             @PathVariable String codigo,
             @RequestBody Reserva datos,
             Authentication authentication) {
-
-        return service.editar(
-                codigo,
-                datos,
-                authentication
-        );
+        return service.editar(codigo, datos, authentication);
     }
 
     @DeleteMapping("/reservas/{codigo}")
     public Reserva cancelar(
             @PathVariable String codigo,
             Authentication authentication) {
-
-        return service.cancelar(
-                codigo,
-                authentication
-        );
+        return service.cancelar(codigo, authentication);
     }
 
     @PutMapping("/reservas/{codigo}/servicios")
@@ -142,12 +95,7 @@ public class HotelController {
             @PathVariable String codigo,
             @RequestBody List<DetalleServicio> datos,
             Authentication authentication) {
-
-        return service.servicios(
-                codigo,
-                datos,
-                authentication
-        );
+        return service.servicios(codigo, datos, authentication);
     }
 
     @PutMapping("/reservas/{codigo}/estado/{accion}")
@@ -155,60 +103,11 @@ public class HotelController {
             @PathVariable String codigo,
             @PathVariable String accion,
             Authentication authentication) {
-
-        return service.estado(
-                codigo,
-                accion,
-                authentication
-        );
-    }
-
-    @PostMapping("/reservas/consulta")
-    public Reserva consultarReserva(
-            @RequestBody AccesoReserva datos) {
-
-        return service.consultarReserva(
-                datos.codigo(),
-                datos.clave()
-        );
-    }
-
-    @PostMapping("/reservas/modificar")
-    public Reserva modificarReservaPrivada(
-            @RequestBody ModificacionReserva datos) {
-
-        return service.modificarReservaPrivada(
-                datos.codigo(),
-                datos.clave(),
-                datos.reserva()
-        );
-    }
-
-    @PostMapping("/reservas/cancelar")
-    public Reserva cancelarReservaPrivada(
-            @RequestBody AccesoReserva datos) {
-
-        return service.cancelarReservaPrivada(
-                datos.codigo(),
-                datos.clave()
-        );
-    }
-
-    @PostMapping("/reservas/servicios")
-    public Reserva serviciosReservaPrivada(
-            @RequestBody ServiciosReserva datos) {
-
-        return service.serviciosReservaPrivada(
-                datos.codigo(),
-                datos.clave(),
-                datos.servicios()
-        );
+        return service.estado(codigo, accion, authentication);
     }
 
     @GetMapping("/limpieza")
-    public Map<String, Object> limpieza(
-            Authentication authentication) {
-
+    public Map<String, Object> limpieza(Authentication authentication) {
         return service.limpiezas(authentication);
     }
 
@@ -217,26 +116,16 @@ public class HotelController {
             @PathVariable String codigo,
             @RequestBody Limpieza datos,
             Authentication authentication) {
-
-        return service.limpieza(
-                codigo,
-                datos.persona(),
-                datos.estado(),
-                authentication
-        );
+        return service.limpieza(codigo, datos.persona(), datos.estado(), authentication);
     }
 
     @GetMapping("/reportes")
-    public List<Reserva> reportes(
-            Authentication authentication) {
-
+    public List<Reserva> reportes(Authentication authentication) {
         return service.reportes(authentication);
     }
 
     @GetMapping("/alertas")
-    public List<Map<String, String>> alertas(
-            Authentication authentication) {
-
+    public List<Map<String, String>> alertas(Authentication authentication) {
         return service.alertas(authentication);
     }
 }

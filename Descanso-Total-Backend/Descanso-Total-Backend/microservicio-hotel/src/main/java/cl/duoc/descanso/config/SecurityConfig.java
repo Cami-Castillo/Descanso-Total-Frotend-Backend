@@ -31,142 +31,65 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableMethodSecurity
-@SecurityScheme(
-        name = "bearerAuth",
-        type = SecuritySchemeType.HTTP,
-        scheme = "bearer",
-        bearerFormat = "JWT"
-)
+@SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP,
+        scheme = "bearer", bearerFormat = "JWT")
 public class SecurityConfig {
 
     @Bean
-    SecretKeySpec key(
-            @Value("${app.jwt.secret}") String secret) {
-
+    SecretKeySpec key(@Value("${app.jwt.secret}") String secret) {
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
 
         if (bytes.length < 32) {
-
-            throw new IllegalArgumentException(
-                    "JWT_SECRET requiere 32 bytes como mínimo"
-            );
+            throw new IllegalArgumentException("JWT_SECRET requiere 32 bytes como mínimo");
         }
 
-        return new SecretKeySpec(
-                bytes,
-                "HmacSHA256"
-        );
+        return new SecretKeySpec(bytes, "HmacSHA256");
     }
 
     @Bean
     JwtDecoder decoder(SecretKeySpec key) {
-
-        var decoder = NimbusJwtDecoder
-                .withSecretKey(key)
-                .build();
-
-        decoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer(
-                        "descanso-total"
-                )
-        );
-
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).build();
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("descanso-total"));
         return decoder;
     }
 
     @Bean
     JwtEncoder encoder(SecretKeySpec key) {
-
-        return new NimbusJwtEncoder(
-                new ImmutableSecret<>(key)
-        );
+        return new NimbusJwtEncoder(new ImmutableSecret<>(key));
     }
 
     @Bean
     PasswordEncoder passwordEncoder() {
-
         return new BCryptPasswordEncoder();
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http)
-            throws Exception {
-
-        var roles = new JwtGrantedAuthoritiesConverter();
-
+    SecurityFilterChain security(HttpSecurity http) throws Exception {
+        JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();
         roles.setAuthoritiesClaimName("roles");
         roles.setAuthorityPrefix("ROLE_");
 
-        var converter = new JwtAuthenticationConverter();
-
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(roles);
 
         return http
-
                 .csrf(c -> c.disable())
-
-                .sessionManagement(s ->
-                        s.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
-                        )
-                )
-
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-
-                        .dispatcherTypeMatchers(
-                                DispatcherType.ERROR
-                        ).permitAll()
-
-                        .requestMatchers(
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**"
-                        ).permitAll()
-
-                        .requestMatchers(
-                                HttpMethod.GET,
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
                                 "/api/v1/habitaciones/catalogo",
-                                "/api/v1/habitaciones/disponibles"
-                        ).permitAll()
-
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/habitaciones",
-                                "/api/v1/habitaciones/**"
-                        ).hasRole("ADMIN")
-
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/v1/habitaciones",
-                                "/api/v1/habitaciones/**"
-                        ).hasRole("ADMIN")
-
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/v1/habitaciones",
-                                "/api/v1/habitaciones/**"
-                        ).hasRole("ADMIN")
-
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/reservas",
-                                "/api/v1/reservas/consulta",
-                                "/api/v1/reservas/modificar",
-                                "/api/v1/reservas/cancelar",
-                                "/api/v1/reservas/servicios"
-                        ).permitAll()
-
-                        .anyRequest().authenticated()
-                )
-
-                .oauth2ResourceServer(o ->
-                        o.jwt(j ->
-                                j.jwtAuthenticationConverter(
-                                        converter
-                                )
-                        )
-                )
-
+                                "/api/v1/habitaciones/disponibles").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/habitaciones", "/api/v1/habitaciones/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/habitaciones", "/api/v1/habitaciones/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/habitaciones", "/api/v1/habitaciones/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/reservas/consulta", "/api/v1/reservas/modificar",
+                                "/api/v1/reservas/cancelar", "/api/v1/reservas/servicios").denyAll()
+                        .requestMatchers("/api/v1/reservas", "/api/v1/reservas/**")
+                                .hasAnyRole("ADMIN", "RECEPCION", "CLIENTE")
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
                 .build();
     }
 }
