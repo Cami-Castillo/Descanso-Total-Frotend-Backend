@@ -1,10 +1,15 @@
-
 package cl.duoc.descanso.model;
 
-import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -17,19 +22,16 @@ public class Reserva {
     @JsonIgnore
     public String propietario;
 
-    // Clave privada de acceso almacenada como hash
     @JsonIgnore
     @Column(length = 60)
     public String claveAcceso;
 
-    // Datos del huésped
     public String nombre;
     public String apellido;
     public String email;
     public String telefono;
     public String rut;
 
-    // Datos de la estadía
     public LocalDate entrada;
     public LocalDate salida;
     public int huespedes;
@@ -39,16 +41,13 @@ public class Reserva {
     @JsonIgnore
     public Habitacion cuarto;
 
-    // Valores de la reserva
     public long precio;
     public long noches;
     public long totalServicios;
     public long total;
 
-    // Estado de la reserva
     public String estado;
 
-    // Servicios adicionales
     @ElementCollection(fetch = FetchType.EAGER)
     public List<DetalleServicio> servicios = new ArrayList<>();
 }

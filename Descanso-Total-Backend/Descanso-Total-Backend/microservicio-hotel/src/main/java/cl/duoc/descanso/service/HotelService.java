@@ -1,8 +1,11 @@
-
 package cl.duoc.descanso.service;
 
-import cl.duoc.descanso.model.*;
-import cl.duoc.descanso.repository.*;
+import cl.duoc.descanso.model.DetalleServicio;
+import cl.duoc.descanso.model.Habitacion;
+import cl.duoc.descanso.model.Reserva;
+import cl.duoc.descanso.repository.HabitacionRepository;
+import cl.duoc.descanso.repository.ReservaRepository;
+import cl.duoc.descanso.repository.ServicioRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,13 +19,19 @@ import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class HotelService {
-
-    private final HabitacionRepository rooms;
+    private final HabitacionRepository habitacionesRepo;
     private final ReservaRepository reservas;
     private final ServicioRepository catalogo;
     private final PasswordEncoder passwordEncoder;
@@ -30,177 +39,130 @@ public class HotelService {
     private final SecureRandom random = new SecureRandom();
 
     public HotelService(
-            HabitacionRepository rooms,
+            HabitacionRepository habitacionesRepo,
             ReservaRepository reservas,
             ServicioRepository catalogo,
             PasswordEncoder passwordEncoder) {
-
-        this.rooms = rooms;
+        this.habitacionesRepo = habitacionesRepo;
         this.reservas = reservas;
         this.catalogo = catalogo;
         this.passwordEncoder = passwordEncoder;
     }
 
-    // Manejo de errores
-
     private static ResponseStatusException error(
             HttpStatus status, String msg) {
-
         return new ResponseStatusException(status, msg);
     }
 
-    // Validación de roles
-
-    private static boolean rol(Authentication a, String r) {
-
-        if (a == null) {
+    private static boolean rol(Authentication authentication, String rolBuscado) {
+        if (authentication == null) {
             return false;
         }
 
-        return a.getAuthorities().stream()
-                .anyMatch(x -> x.getAuthority().equals("ROLE_" + r));
+        return authentication.getAuthorities().stream()
+                .anyMatch(autoridad -> autoridad.getAuthority().equals("ROLE_" + rolBuscado));
     }
 
-    private static boolean staff(Authentication a) {
-        return rol(a, "ADMIN") || rol(a, "RECEPCION");
+    private static boolean esPersonal(Authentication authentication) {
+        return rol(authentication, "ADMIN") || rol(authentication, "RECEPCION");
     }
 
-    private static boolean guest(Authentication a) {
-        return rol(a, "HUESPED");
-    }
-
-   private void allowed(Authentication a) {
-
-    if (!staff(a)) {
-
-        throw error(
-                HttpStatus.FORBIDDEN,
-                "Sin permisos");
-    }
-}
-
-    private void staffOnly(Authentication a) {
-
-        if (!staff(a)) {
+    private void exigirPersonal(Authentication authentication) {
+        if (!esPersonal(authentication)) {
             throw error(HttpStatus.FORBIDDEN, "Sin permisos");
         }
     }
-
-    // Obtener la fecha actual de Chile
 
     private static LocalDate hoy() {
         return LocalDate.now(ZoneId.of("America/Santiago"));
     }
 
-    // Buscar habitación por código, nombre o clave
-
-    private Habitacion room(String nombre) {
-
-        return rooms.findAll().stream()
-                .filter(h ->
-                        h.codigo.equals(nombre)
-                        || h.nombre.equals(nombre)
-                        || h.clave.equals(nombre))
+    private Habitacion buscarHabitacion(String nombre) {
+        return habitacionesRepo.findAll().stream()
+                .filter(habitacion ->
+                habitacion.codigo.equals(nombre)
+                || habitacion.nombre.equals(nombre)
+                || habitacion.clave.equals(nombre))
                 .findFirst()
                 .orElseThrow(() -> error(
-                        HttpStatus.NOT_FOUND,
-                        "Habitación no encontrada"));
+                HttpStatus.NOT_FOUND,
+                "Habitación no encontrada"));
     }
 
-    // Bloquear habitación durante una operación
-
-    private Habitacion lock(String nombre) {
-
-        return rooms.bloquear(room(nombre).codigo)
+    private Habitacion bloquearHabitacion(String nombre) {
+        return habitacionesRepo.bloquear(buscarHabitacion(nombre).codigo)
                 .orElseThrow();
     }
 
-    // Buscar reserva verificando permisos
-
-    private Reserva owned(String codigo, Authentication a) {
-
-        return owned(codigo, a, false);
+    private Reserva reservaAutorizada(String codigo, Authentication authentication) {
+        return reservaAutorizada(codigo, authentication, false);
     }
 
-    private Reserva owned(
+    private Reserva reservaAutorizada(
             String codigo,
-            Authentication a,
+            Authentication authentication,
             boolean bloquear) {
-
         String codigoNormalizado =
-                codigo.trim().toUpperCase(Locale.ROOT);
+        codigo.trim().toUpperCase(Locale.ROOT);
 
-        Reserva r = (bloquear
+        Reserva reserva = (bloquear
                 ? reservas.bloquear(codigoNormalizado)
                 : reservas.findById(codigoNormalizado))
                 .orElseThrow(() -> error(
-                        HttpStatus.NOT_FOUND,
-                        "Reserva no encontrada"));
+                HttpStatus.NOT_FOUND,
+                "Reserva no encontrada"));
 
-        if (!staff(a)) {
-
+        if (!esPersonal(authentication)) {
             throw error(
                     HttpStatus.NOT_FOUND,
                     "Reserva no encontrada");
         }
 
-        return r;
+        return reserva;
     }
-
-    // Comprobar si dos reservas coinciden en sus fechas
 
     public static boolean cruza(
-            LocalDate a,
-            LocalDate b,
-            LocalDate c,
-            LocalDate d) {
-
-        return a.isBefore(d) && b.isAfter(c);
+            LocalDate entradaPrimera,
+            LocalDate salidaPrimera,
+            LocalDate entradaSegunda,
+            LocalDate salidaSegunda) {
+        return entradaPrimera.isBefore(salidaSegunda) && salidaPrimera.isAfter(entradaSegunda);
     }
 
-    // Verificar disponibilidad de una habitación
-
-    private boolean libre(
-            Habitacion h,
+    private boolean estaDisponible(
+            Habitacion habitacion,
             LocalDate entrada,
             LocalDate salida,
             String ignorar) {
-
-        return !h.estado.equals("Ocupada")
-                && !h.estado.equals("En limpieza")
+        return !habitacion.estado.equals("Ocupada")
+                && !habitacion.estado.equals("En limpieza")
                 && reservas.findAll().stream()
-                .noneMatch(r ->
-                        r.cuarto.codigo.equals(h.codigo)
-                        && !r.codigo.equals(ignorar)
-                        && !List.of("Cancelada", "Check-out")
-                                .contains(r.estado)
-                        && cruza(
-                                entrada,
-                                salida,
-                                r.entrada,
-                                r.salida));
+                .noneMatch(reserva ->
+                reserva.cuarto.codigo.equals(habitacion.codigo)
+                && !reserva.codigo.equals(ignorar)
+                && !List.of("Cancelada", "Check-out")
+                .contains(reserva.estado)
+                && cruza(
+                entrada,
+                salida,
+                reserva.entrada,
+                reserva.salida));
     }
 
-    // Validar fechas y cantidad de huéspedes
-
-    private void fechas(
-            LocalDate e,
-            LocalDate s,
+    private void validarFechas(
+            LocalDate entrada,
+            LocalDate salida,
             int personas) {
-
-        if (e == null
-                || s == null
-                || e.isBefore(hoy())
-                || !s.isAfter(e)
+        if (entrada == null
+                || salida == null
+                || entrada.isBefore(hoy())
+                || !salida.isAfter(entrada)
                 || personas < 1) {
-
             throw error(
                     HttpStatus.BAD_REQUEST,
                     "Fechas o cantidad de huéspedes inválidas");
         }
     }
-
-    // Información pública de las habitaciones
 
     public record HabitacionPublica(
             String codigo,
@@ -211,123 +173,99 @@ public class HotelService {
             String estado) {
     }
 
-    private HabitacionPublica publica(Habitacion h) {
-
+    private HabitacionPublica publica(Habitacion habitacion) {
         return new HabitacionPublica(
-                h.codigo,
-                h.clave,
-                h.nombre,
-                h.capacidad,
-                h.precio,
-                h.estado);
+                habitacion.codigo,
+                habitacion.clave,
+                habitacion.nombre,
+                habitacion.capacidad,
+                habitacion.precio,
+                habitacion.estado);
     }
-
-    // Listar catálogo de habitaciones
 
     public List<HabitacionPublica> habitaciones() {
-
-        return rooms.findAll().stream()
+        return habitacionesRepo.findAll().stream()
                 .map(this::publica)
                 .toList();
     }
-
-    // Consultar habitaciones disponibles
 
     public List<HabitacionPublica> disponibles(
-            LocalDate e,
-            LocalDate s,
+            LocalDate entrada,
+            LocalDate salida,
             int personas) {
+        validarFechas(entrada, salida, personas);
 
-        fechas(e, s, personas);
-
-        return rooms.findAll().stream()
-                .filter(h ->
-                        h.capacidad >= personas
-                        && libre(h, e, s, ""))
+        return habitacionesRepo.findAll().stream()
+                .filter(habitacion ->
+                habitacion.capacidad >= personas
+                && estaDisponible(habitacion, entrada, salida, ""))
                 .map(this::publica)
                 .toList();
     }
 
-    // Listar reservas según el usuario autenticado
-
-    public List<Reserva> listar(Authentication a) {
-
-        staffOnly(a);
+    public List<Reserva> listar(Authentication authentication) {
+        exigirPersonal(authentication);
 
         return reservas.findAll();
     }
 
-    // Buscar reserva por código
-
     public Reserva buscar(
             String codigo,
-            Authentication a) {
-
-        return owned(codigo, a);
+            Authentication authentication) {
+        return reservaAutorizada(codigo, authentication);
     }
 
-    // Validar datos personales de la reserva
-
-    private void datos(Reserva r, Reserva d) {
-
-        if (d.nombre == null
-                || d.nombre.trim().length() < 2
-                || d.apellido == null
-                || d.apellido.trim().length() < 2
-                || d.email == null
-                || !d.email.matches(
-                        "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
-                || d.telefono == null
-                || !d.telefono.replaceAll("\\s", "")
-                        .matches("[0-9]{9}")
-                || d.rut == null
-                || !d.rut.matches("[0-9]{7,8}-[0-9kK]")) {
-
+    private void datos(Reserva reserva, Reserva datosReserva) {
+        if (datosReserva.nombre == null
+                || datosReserva.nombre.trim().length() < 2
+                || datosReserva.apellido == null
+                || datosReserva.apellido.trim().length() < 2
+                || datosReserva.email == null
+                || !datosReserva.email.matches(
+                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+                || datosReserva.telefono == null
+                || !datosReserva.telefono.replaceAll("\\s", "")
+                .matches("[0-9]{9}")
+                || datosReserva.rut == null
+                || !datosReserva.rut.matches("[0-9]{7,8}-[0-9kK]")) {
             throw error(
                     HttpStatus.BAD_REQUEST,
                     "Datos de contacto inválidos");
         }
 
-        r.nombre = d.nombre;
-        r.apellido = d.apellido;
-        r.email = d.email;
-        r.telefono = d.telefono;
-        r.rut = d.rut;
+        reserva.nombre = datosReserva.nombre;
+        reserva.apellido = datosReserva.apellido;
+        reserva.email = datosReserva.email;
+        reserva.telefono = datosReserva.telefono;
+        reserva.rut = datosReserva.rut;
     }
 
-    // Asignar habitación y calcular precio de estadía
+    private void asignar(Reserva reserva, Reserva datosReserva) {
+        validarFechas(datosReserva.entrada, datosReserva.salida, datosReserva.huespedes);
 
-    private void asignar(Reserva r, Reserva d) {
+        Habitacion habitacion = bloquearHabitacion(datosReserva.habitacion);
 
-        fechas(d.entrada, d.salida, d.huespedes);
-
-        Habitacion h = lock(d.habitacion);
-
-        if (d.huespedes > h.capacidad
-                || !libre(h, d.entrada, d.salida, r.codigo)) {
-
+        if (datosReserva.huespedes > habitacion.capacidad
+                || !estaDisponible(habitacion, datosReserva.entrada, datosReserva.salida, reserva.codigo)) {
             throw error(
                     HttpStatus.CONFLICT,
                     "Habitación sin disponibilidad o capacidad");
         }
 
-        r.cuarto = h;
-        r.habitacion = h.nombre;
-        r.entrada = d.entrada;
-        r.salida = d.salida;
-        r.huespedes = d.huespedes;
-        r.precio = h.precio;
+        reserva.cuarto = habitacion;
+        reserva.habitacion = habitacion.nombre;
+        reserva.entrada = datosReserva.entrada;
+        reserva.salida = datosReserva.salida;
+        reserva.huespedes = datosReserva.huespedes;
+        reserva.precio = habitacion.precio;
 
-        r.noches = ChronoUnit.DAYS.between(
-                r.entrada, r.salida);
+        reserva.noches = ChronoUnit.DAYS.between(
+                reserva.entrada, reserva.salida);
 
-        r.total = r.noches * r.precio + r.totalServicios;
+        reserva.total = reserva.noches * reserva.precio + reserva.totalServicios;
     }
 
-    // Generar clave privada de acceso a la reserva
-
     private String generarClaveAcceso() {
-
         byte[] bytes = new byte[16];
 
         random.nextBytes(bytes);
@@ -337,371 +275,287 @@ public class HotelService {
                 .encodeToString(bytes);
     }
 
-    // Respuesta entregada al crear una reserva
-
     public record ReservaCreada(
             Reserva reserva,
             String clavePrivada) {
     }
 
-    // Crear una reserva
-
     public ReservaCreada crear(
-            Reserva d,
-            Authentication a) {
-
-        if (a != null && !staff(a)) {
-
+            Reserva datosReserva,
+            Authentication authentication) {
+        if (authentication != null && !esPersonal(authentication)) {
             throw error(
                     HttpStatus.FORBIDDEN,
                     "Sin permisos para crear reservas");
         }
 
-        Reserva r = new Reserva();
+        Reserva reserva = new Reserva();
 
-        r.codigo = "DT-" + UUID.randomUUID()
+        reserva.codigo = "DT-" + UUID.randomUUID()
                 .toString()
                 .substring(0, 12)
                 .toUpperCase(Locale.ROOT);
 
-        datos(r, d);
+        datos(reserva, datosReserva);
 
-        r.propietario = null;
-
-        // Generar la clave y almacenar su hash
+        reserva.propietario = null;
 
         String clave = generarClaveAcceso();
 
-        r.claveAcceso = passwordEncoder.encode(clave);
+        reserva.claveAcceso = passwordEncoder.encode(clave);
 
-        r.estado = "Solicitada";
+        reserva.estado = "Solicitada";
 
-        asignar(r, d);
+        asignar(reserva, datosReserva);
 
-        Reserva guardada = reservas.save(r);
+        Reserva guardada = reservas.save(reserva);
 
         return new ReservaCreada(guardada, clave);
     }
-
-    // Verificar código y clave privada de la reserva
 
     private Reserva verificarAcceso(
             String codigo,
             String clave,
             boolean bloquear) {
-
         if (codigo == null
                 || codigo.isBlank()
                 || clave == null
                 || !clave.matches("[A-Za-z0-9_-]{22}")) {
-
             throw error(
                     HttpStatus.BAD_REQUEST,
                     "Código o clave inválidos");
         }
 
         String codigoNormalizado =
-                codigo.trim().toUpperCase(Locale.ROOT);
+        codigo.trim().toUpperCase(Locale.ROOT);
 
-        Reserva r = (bloquear
+        Reserva reserva = (bloquear
                 ? reservas.bloquear(codigoNormalizado)
                 : reservas.findById(codigoNormalizado))
                 .orElseThrow(() -> error(
-                        HttpStatus.NOT_FOUND,
-                        "Código o clave incorrectos"));
+                HttpStatus.NOT_FOUND,
+                "Código o clave incorrectos"));
 
-        if (r.claveAcceso == null
+        if (reserva.claveAcceso == null
                 || !passwordEncoder.matches(
-                        clave, r.claveAcceso)) {
-
+                clave, reserva.claveAcceso)) {
             throw error(
                     HttpStatus.NOT_FOUND,
                     "Código o clave incorrectos");
         }
 
-        return r;
+        return reserva;
     }
-
-    // Consultar reserva sin iniciar sesión
 
     public Reserva consultarReserva(
             String codigo,
             String clave) {
-
         return verificarAcceso(codigo, clave, false);
     }
-        public Reserva modificarReservaPrivada(
+    public Reserva modificarReservaPrivada(
             String codigo,
             String clave,
             Reserva datos) {
+        Reserva reserva = verificarAcceso(codigo, clave, true);
 
-        Reserva r = verificarAcceso(codigo, clave, true);
-
-        lock(r.habitacion);
+        bloquearHabitacion(reserva.habitacion);
 
         if (!List.of("Solicitada", "Confirmada")
-                .contains(r.estado)) {
-
+                .contains(reserva.estado)) {
             throw error(
                     HttpStatus.CONFLICT,
                     "Reserva no editable");
         }
 
-        asignar(r, datos);
+        asignar(reserva, datos);
 
-        return reservas.save(r);
+        return reservas.save(reserva);
     }
 
     public Reserva cancelarReservaPrivada(
-        String codigo,
-        String clave) {
+            String codigo,
+            String clave) {
+        Reserva reserva = verificarAcceso(codigo, clave, true);
 
-    Reserva r = verificarAcceso(codigo, clave, true);
+        bloquearHabitacion(reserva.habitacion);
 
-    lock(r.habitacion);
-
-    if (!List.of("Solicitada", "Confirmada", "Cancelada")
-            .contains(r.estado)) {
-
-        throw error(
-                HttpStatus.CONFLICT,
-                "Reserva no cancelable");
-    }
-
-    r.estado = "Cancelada";
-
-    return reservas.save(r);
-}   
-    public Reserva serviciosReservaPrivada(
-        String codigo,
-        String clave,
-        List<DetalleServicio> items) {
-
-    Reserva r = verificarAcceso(codigo, clave, true);
-
-    lock(r.habitacion);
-
-    if (!List.of("Confirmada", "Check-in")
-            .contains(r.estado)) {
-
-        throw error(
-                HttpStatus.CONFLICT,
-                "Reserva no admite servicios");
-    }
-
-    if (items == null) {
-
-        throw error(
-                HttpStatus.BAD_REQUEST,
-                "Servicios inválidos");
-    }
-
-    Set<String> seen = new HashSet<>();
-
-    r.servicios.clear();
-    r.totalServicios = 0;
-
-    for (DetalleServicio i : items) {
-
-        if (i == null
-                || i.nombre == null
-                || i.cantidad < 1
-                || i.cantidad > 1000
-                || !seen.add(i.nombre)) {
-
-            throw error(
-                    HttpStatus.BAD_REQUEST,
-                    "Cantidad o servicio inválido");
-        }
-
-        var s = catalogo.findById(i.nombre)
-                .orElseThrow(() -> error(
-                        HttpStatus.BAD_REQUEST,
-                        "Servicio desconocido"));
-
-        DetalleServicio item = new DetalleServicio();
-
-        item.nombre = s.nombre;
-        item.cantidad = i.cantidad;
-        item.precio = s.precio;
-        item.subtotal = s.precio * i.cantidad;
-
-        r.servicios.add(item);
-
-        r.totalServicios += item.subtotal;
-    }
-
-    r.total = r.noches * r.precio + r.totalServicios;
-
-    return reservas.save(r);
-}
-
-    // Modificar una reserva
-
-    public Reserva editar(
-            String c,
-            Reserva d,
-            Authentication a) {
-
-        Reserva r = owned(c, a, true);
-
-        lock(r.habitacion);
-
-        if (!List.of("Solicitada", "Confirmada")
-                .contains(r.estado)) {
-
-            throw error(
-                    HttpStatus.CONFLICT,
-                    "Reserva no editable");
-        }
-
-        asignar(r, d);
-
-        return reservas.save(r);
-    }
-
-    // Cancelar una reserva
-
-    public Reserva cancelar(
-            String c,
-            Authentication a) {
-
-        Reserva r = owned(c, a, true);
-
-        lock(r.habitacion);
-
-        if (!List.of(
-                "Solicitada",
-                "Confirmada",
-                "Cancelada").contains(r.estado)) {
-
+        if (!List.of("Solicitada", "Confirmada", "Cancelada")
+                .contains(reserva.estado)) {
             throw error(
                     HttpStatus.CONFLICT,
                     "Reserva no cancelable");
         }
 
-        r.estado = "Cancelada";
+        reserva.estado = "Cancelada";
 
-        return reservas.save(r);
+        return reservas.save(reserva);
+    }
+    public Reserva serviciosReservaPrivada(
+            String codigo,
+            String clave,
+            List<DetalleServicio> items) {
+        Reserva reserva = verificarAcceso(codigo, clave, true);
+        bloquearHabitacion(reserva.habitacion);
+
+        return aplicarServicios(reserva, items);
     }
 
-    // Registrar servicios adicionales
-
-    public Reserva servicios(
-            String c,
-            List<DetalleServicio> items,
-            Authentication a) {
-
-        Reserva r = owned(c, a, true);
-
-        lock(r.habitacion);
-
+    private Reserva aplicarServicios(Reserva reserva, List<DetalleServicio> items) {
         if (!List.of("Confirmada", "Check-in")
-                .contains(r.estado)) {
-
+                .contains(reserva.estado)) {
             throw error(
                     HttpStatus.CONFLICT,
                     "Reserva no admite servicios");
         }
 
-        Set<String> seen = new HashSet<>();
+        if (items == null) {
+            throw error(
+                    HttpStatus.BAD_REQUEST,
+                    "Servicios inválidos");
+        }
 
-        r.servicios.clear();
-        r.totalServicios = 0;
+        Set<String> nombresUtilizados = new HashSet<>();
 
-        for (DetalleServicio i : items) {
+        reserva.servicios.clear();
+        reserva.totalServicios = 0;
 
-            if (i.cantidad < 1
-                    || i.cantidad > 1000
-                    || !seen.add(i.nombre)) {
-
+        for (DetalleServicio solicitud : items) {
+            if (solicitud == null
+                    || solicitud.nombre == null
+                    || solicitud.cantidad < 1
+                    || solicitud.cantidad > 1000
+                    || !nombresUtilizados.add(solicitud.nombre)) {
                 throw error(
                         HttpStatus.BAD_REQUEST,
-                        "Cantidad o servicio duplicado");
+                        "Cantidad o servicio inválido");
             }
 
-            var s = catalogo.findById(i.nombre)
+            var servicio = catalogo.findById(solicitud.nombre)
                     .orElseThrow(() -> error(
-                            HttpStatus.BAD_REQUEST,
-                            "Servicio desconocido"));
+                    HttpStatus.BAD_REQUEST,
+                    "Servicio desconocido"));
 
             DetalleServicio item = new DetalleServicio();
 
-            item.nombre = s.nombre;
-            item.cantidad = i.cantidad;
-            item.precio = s.precio;
-            item.subtotal = s.precio * i.cantidad;
+            item.nombre = servicio.nombre;
+            item.cantidad = solicitud.cantidad;
+            item.precio = servicio.precio;
+            item.subtotal = servicio.precio * solicitud.cantidad;
 
-            r.servicios.add(item);
+            reserva.servicios.add(item);
 
-            r.totalServicios += item.subtotal;
+            reserva.totalServicios += item.subtotal;
         }
 
-        r.total = r.noches * r.precio + r.totalServicios;
+        reserva.total = reserva.noches * reserva.precio + reserva.totalServicios;
 
-        return reservas.save(r);
+        return reservas.save(reserva);
     }
 
-    // Confirmar reserva, realizar check-in o check-out
+    public Reserva editar(
+            String codigo,
+            Reserva datosReserva,
+            Authentication authentication) {
+        Reserva reserva = reservaAutorizada(codigo, authentication, true);
+
+        bloquearHabitacion(reserva.habitacion);
+
+        if (!List.of("Solicitada", "Confirmada")
+                .contains(reserva.estado)) {
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "Reserva no editable");
+        }
+
+        asignar(reserva, datosReserva);
+
+        return reservas.save(reserva);
+    }
+
+    public Reserva cancelar(
+            String codigo,
+            Authentication authentication) {
+        Reserva reserva = reservaAutorizada(codigo, authentication, true);
+
+        bloquearHabitacion(reserva.habitacion);
+
+        if (!List.of(
+                "Solicitada",
+                "Confirmada",
+                "Cancelada").contains(reserva.estado)) {
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "Reserva no cancelable");
+        }
+
+        reserva.estado = "Cancelada";
+
+        return reservas.save(reserva);
+    }
+
+    public Reserva servicios(
+            String codigo,
+            List<DetalleServicio> items,
+            Authentication authentication) {
+        Reserva reserva = reservaAutorizada(codigo, authentication, true);
+        bloquearHabitacion(reserva.habitacion);
+
+        return aplicarServicios(reserva, items);
+    }
 
     public Reserva estado(
-            String c,
+            String codigo,
             String accion,
-            Authentication a) {
+            Authentication authentication) {
+        exigirPersonal(authentication);
 
-        staffOnly(a);
-
-        Reserva r = owned(c, a, true);
-        Habitacion h = lock(r.habitacion);
+        Reserva reserva = reservaAutorizada(codigo, authentication, true);
+        Habitacion habitacion = bloquearHabitacion(reserva.habitacion);
 
         switch (accion) {
-
             case "confirmar":
 
-                if (!r.estado.equals("Solicitada")) {
-
+                if (!reserva.estado.equals("Solicitada")) {
                     throw error(
                             HttpStatus.CONFLICT,
                             "Debe estar solicitada");
                 }
 
-                r.estado = "Confirmada";
+                reserva.estado = "Confirmada";
 
                 break;
 
             case "check-in":
 
-                if (!r.estado.equals("Confirmada")
-                        || hoy().isBefore(r.entrada)
-                        || !hoy().isBefore(r.salida)
-                        || !h.estado.equals("Disponible")
-                        || !h.limpieza.equals("Completada")) {
-
+                if (!reserva.estado.equals("Confirmada")
+                        || hoy().isBefore(reserva.entrada)
+                        || !hoy().isBefore(reserva.salida)
+                        || !habitacion.estado.equals("Disponible")
+                        || !habitacion.limpieza.equals("Completada")) {
                     throw error(
                             HttpStatus.CONFLICT,
                             "Reserva no confirmada, fecha inválida"
                             + " o habitación no lista");
                 }
 
-                r.estado = "Check-in";
-                h.estado = "Ocupada";
+                reserva.estado = "Check-in";
+                habitacion.estado = "Ocupada";
 
                 break;
 
             case "check-out":
 
-                if (!r.estado.equals("Check-in")
-                        || hoy().isBefore(r.salida)) {
-
+                if (!reserva.estado.equals("Check-in")
+                        || hoy().isBefore(reserva.salida)) {
                     throw error(
                             HttpStatus.CONFLICT,
                             "Check-in o fecha de salida inválidos");
                 }
 
-                r.estado = "Check-out";
-                h.estado = "En limpieza";
-                h.limpieza = "Pendiente";
-                h.persona = "";
+                reserva.estado = "Check-out";
+                habitacion.estado = "En limpieza";
+                habitacion.limpieza = "Pendiente";
+                habitacion.persona = "";
 
                 break;
 
@@ -712,116 +566,93 @@ public class HotelService {
                         "Acción desconocida");
         }
 
-        rooms.save(h);
+        habitacionesRepo.save(habitacion);
 
-        return reservas.save(r);
+        return reservas.save(reserva);
     }
 
-    // Consultar asignaciones de limpieza
-
-    public Map<String, Object> limpiezas(Authentication a) {
-
-        if (!staff(a) && !rol(a, "LIMPIEZA")) {
-
+    public Map<String, Object> limpiezas(Authentication authentication) {
+        if (!esPersonal(authentication) && !rol(authentication, "LIMPIEZA")) {
             throw error(
                     HttpStatus.FORBIDDEN,
                     "Sin permisos");
         }
 
-        Map<String, Object> result = new LinkedHashMap<>();
+        Map<String, Object> resultado = new LinkedHashMap<>();
 
-        for (Habitacion h : rooms.findAll()) {
-
-            if (staff(a) || a.getName().equals(h.persona)) {
-
-                result.put(
-                        h.codigo,
+        for (Habitacion habitacion : habitacionesRepo.findAll()) {
+            if (esPersonal(authentication) || authentication.getName().equals(habitacion.persona)) {
+                resultado.put(
+                        habitacion.codigo,
                         Map.of(
-                                "persona", h.persona,
-                                "estado", h.limpieza));
+                        "persona", habitacion.persona,
+                        "estado", habitacion.limpieza));
             }
         }
 
-        return result;
+        return resultado;
     }
-
-    // Asignar o completar limpieza
 
     public Map<String, Object> limpieza(
             String codigo,
             String persona,
             String estado,
-            Authentication a) {
-
-        if (!staff(a) && !rol(a, "LIMPIEZA")) {
-
+            Authentication authentication) {
+        if (!esPersonal(authentication) && !rol(authentication, "LIMPIEZA")) {
             throw error(
                     HttpStatus.FORBIDDEN,
                     "Sin permisos");
         }
 
-        Habitacion h = lock(codigo);
+        Habitacion habitacion = bloquearHabitacion(codigo);
 
-        if (h.estado.equals("Ocupada")) {
-
+        if (habitacion.estado.equals("Ocupada")) {
             throw error(
                     HttpStatus.CONFLICT,
                     "Habitación ocupada");
         }
 
         if ("En limpieza".equals(estado)) {
-
-            staffOnly(a);
+            exigirPersonal(authentication);
 
             if (persona == null || persona.isBlank()) {
-
                 throw error(
                         HttpStatus.BAD_REQUEST,
                         "Persona requerida");
             }
 
-            h.persona = persona;
-            h.limpieza = estado;
-            h.estado = "En limpieza";
-
+            habitacion.persona = persona;
+            habitacion.limpieza = estado;
+            habitacion.estado = "En limpieza";
         } else if ("Completada".equals(estado)) {
-
-            if (!h.limpieza.equals("En limpieza")) {
-
+            if (!habitacion.limpieza.equals("En limpieza")) {
                 throw error(
                         HttpStatus.CONFLICT,
                         "Limpieza no asignada");
             }
 
-            if (rol(a, "LIMPIEZA")
-                    && !a.getName().equals(h.persona)) {
-
+            if (rol(authentication, "LIMPIEZA")
+                    && !authentication.getName().equals(habitacion.persona)) {
                 throw error(
                         HttpStatus.FORBIDDEN,
                         "Asignación de otra persona");
             }
 
-            h.limpieza = estado;
-            h.estado = "Disponible";
-
+            habitacion.limpieza = estado;
+            habitacion.estado = "Disponible";
         } else {
-
             throw error(
                     HttpStatus.BAD_REQUEST,
                     "Estado inválido");
         }
 
-        rooms.save(h);
+        habitacionesRepo.save(habitacion);
 
-        return limpiezas(a);
+        return limpiezas(authentication);
     }
 
-    // Consultar reportes administrativos
-
-    public List<Reserva> reportes(Authentication a) {
-
-        if (!rol(a, "ADMIN")) {
-
+    public List<Reserva> reportes(Authentication authentication) {
+        if (!rol(authentication, "ADMIN")) {
             throw error(
                     HttpStatus.FORBIDDEN,
                     "Sin permisos");
@@ -830,21 +661,18 @@ public class HotelService {
         return reservas.findAll();
     }
 
-    // Alertas de habitaciones que no están listas
-
-    public List<Map<String, String>> alertas(Authentication a) {
-
-        staffOnly(a);
+    public List<Map<String, String>> alertas(Authentication authentication) {
+        exigirPersonal(authentication);
 
         return reservas.findAll().stream()
-                .filter(r ->
-                        r.estado.equals("Confirmada")
-                        && !r.entrada.isAfter(hoy())
-                        && !r.cuarto.estado.equals("Disponible"))
-                .map(r -> Map.of(
-                        "codigo", r.codigo,
-                        "mensaje", r.habitacion
-                                + " no está lista para check-in"))
+                .filter(reserva ->
+                reserva.estado.equals("Confirmada")
+                && !reserva.entrada.isAfter(hoy())
+                && !reserva.cuarto.estado.equals("Disponible"))
+                .map(reserva -> Map.of(
+                "codigo", reserva.codigo,
+                "mensaje", reserva.habitacion
+                + " no está lista para check-in"))
                 .toList();
     }
 }

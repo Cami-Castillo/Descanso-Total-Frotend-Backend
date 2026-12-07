@@ -1,20 +1,28 @@
-
 package cl.duoc.descanso.controller;
 
 import cl.duoc.descanso.model.Reserva;
 import cl.duoc.descanso.model.DetalleServicio;
 import cl.duoc.descanso.service.HotelService;
 
-import org.springframework.web.bind.annotation.*;
-import org.springframework.security.core.Authentication;
-import org.springframework.http.HttpStatus;
-import org.springframework.format.annotation.DateTimeFormat;
-
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -24,18 +32,37 @@ public class HotelController {
     private final HotelService service;
 
     public HotelController(HotelService service) {
+
         this.service = service;
     }
 
-    // Consultar catálogo de habitaciones
+    public record AccesoReserva(
+            String codigo,
+            String clave) {
+    }
+
+    public record ModificacionReserva(
+            String codigo,
+            String clave,
+            Reserva reserva) {
+    }
+
+    public record ServiciosReserva(
+            String codigo,
+            String clave,
+            List<DetalleServicio> servicios) {
+    }
+
+    public record Limpieza(
+            String persona,
+            String estado) {
+    }
 
     @GetMapping("/habitaciones/catalogo")
     public List<HotelService.HabitacionPublica> catalogo() {
 
         return service.habitaciones();
     }
-
-    // Consultar habitaciones disponibles
 
     @GetMapping("/habitaciones/disponibles")
     public List<HotelService.HabitacionPublica> disponibles(
@@ -49,46 +76,92 @@ public class HotelController {
 
             @RequestParam int personas) {
 
-        return service.disponibles(entrada, salida, personas);
+        return service.disponibles(
+                entrada,
+                salida,
+                personas
+        );
     }
-
-    // Listar reservas
 
     @GetMapping("/reservas")
-    public List<Reserva> listar(Authentication a) {
+    public List<Reserva> listar(
+            Authentication authentication) {
 
-        return service.listar(a);
+        return service.listar(authentication);
     }
-
-    // Buscar reserva por código
 
     @GetMapping("/reservas/{codigo}")
     public Reserva buscar(
             @PathVariable String codigo,
-            Authentication a) {
+            Authentication authentication) {
 
-        return service.buscar(codigo, a);
+        return service.buscar(
+                codigo,
+                authentication
+        );
     }
-
-    // Registrar una nueva reserva
 
     @PostMapping("/reservas")
     @ResponseStatus(HttpStatus.CREATED)
     public HotelService.ReservaCreada crear(
-            @RequestBody Reserva d,
-            Authentication a) {
+            @RequestBody Reserva datos,
+            Authentication authentication) {
 
-        return service.crear(d, a);
+        return service.crear(
+                datos,
+                authentication
+        );
     }
 
-    // Datos necesarios para consultar una reserva
+    @PutMapping("/reservas/{codigo}")
+    public Reserva editar(
+            @PathVariable String codigo,
+            @RequestBody Reserva datos,
+            Authentication authentication) {
 
-    public record AccesoReserva(
-            String codigo,
-            String clave) {
+        return service.editar(
+                codigo,
+                datos,
+                authentication
+        );
     }
 
-    // Consultar una reserva sin iniciar sesión
+    @DeleteMapping("/reservas/{codigo}")
+    public Reserva cancelar(
+            @PathVariable String codigo,
+            Authentication authentication) {
+
+        return service.cancelar(
+                codigo,
+                authentication
+        );
+    }
+
+    @PutMapping("/reservas/{codigo}/servicios")
+    public Reserva servicios(
+            @PathVariable String codigo,
+            @RequestBody List<DetalleServicio> datos,
+            Authentication authentication) {
+
+        return service.servicios(
+                codigo,
+                datos,
+                authentication
+        );
+    }
+
+    @PutMapping("/reservas/{codigo}/estado/{accion}")
+    public Reserva estado(
+            @PathVariable String codigo,
+            @PathVariable String accion,
+            Authentication authentication) {
+
+        return service.estado(
+                codigo,
+                accion,
+                authentication
+        );
+    }
 
     @PostMapping("/reservas/consulta")
     public Reserva consultarReserva(
@@ -96,145 +169,74 @@ public class HotelController {
 
         return service.consultarReserva(
                 datos.codigo(),
-                datos.clave());
-    }
-    // Datos necesarios para modificar una reserva
-
-public record ModificacionReserva(
-        String codigo,
-        String clave,
-        Reserva reserva) {
-}
-
-// Modificar reserva sin iniciar sesión
-
-@PostMapping("/reservas/modificar")
-public Reserva modificarReservaPrivada(
-        @RequestBody ModificacionReserva datos) {
-
-    return service.modificarReservaPrivada(
-            datos.codigo(),
-            datos.clave(),
-            datos.reserva());
-}
-
-// Cancelar reserva sin iniciar sesión
-
-@PostMapping("/reservas/cancelar")
-public Reserva cancelarReservaPrivada(
-        @RequestBody AccesoReserva datos) {
-
-    return service.cancelarReservaPrivada(
-            datos.codigo(),
-            datos.clave());
-}
-
-// Datos necesarios para agregar servicios
-
-public record ServiciosReserva(
-        String codigo,
-        String clave,
-        List<DetalleServicio> servicios) {
-}
-
-// Agregar servicios sin iniciar sesión
-
-@PostMapping("/reservas/servicios")
-public Reserva serviciosReservaPrivada(
-        @RequestBody ServiciosReserva datos) {
-
-    return service.serviciosReservaPrivada(
-            datos.codigo(),
-            datos.clave(),
-            datos.servicios());
-}
-
-    // Modificar una reserva
-
-    @PutMapping("/reservas/{codigo}")
-    public Reserva editar(
-            @PathVariable String codigo,
-            @RequestBody Reserva d,
-            Authentication a) {
-
-        return service.editar(codigo, d, a);
+                datos.clave()
+        );
     }
 
-    // Cancelar una reserva
+    @PostMapping("/reservas/modificar")
+    public Reserva modificarReservaPrivada(
+            @RequestBody ModificacionReserva datos) {
 
-    @DeleteMapping("/reservas/{codigo}")
-    public Reserva cancelar(
-            @PathVariable String codigo,
-            Authentication a) {
-
-        return service.cancelar(codigo, a);
+        return service.modificarReservaPrivada(
+                datos.codigo(),
+                datos.clave(),
+                datos.reserva()
+        );
     }
 
-    // Agregar servicios adicionales
+    @PostMapping("/reservas/cancelar")
+    public Reserva cancelarReservaPrivada(
+            @RequestBody AccesoReserva datos) {
 
-    @PutMapping("/reservas/{codigo}/servicios")
-    public Reserva servicios(
-            @PathVariable String codigo,
-            @RequestBody List<DetalleServicio> d,
-            Authentication a) {
-
-        return service.servicios(codigo, d, a);
+        return service.cancelarReservaPrivada(
+                datos.codigo(),
+                datos.clave()
+        );
     }
 
-    // Actualizar estado de una reserva
+    @PostMapping("/reservas/servicios")
+    public Reserva serviciosReservaPrivada(
+            @RequestBody ServiciosReserva datos) {
 
-    @PutMapping("/reservas/{codigo}/estado/{accion}")
-    public Reserva estado(
-            @PathVariable String codigo,
-            @PathVariable String accion,
-            Authentication a) {
-
-        return service.estado(codigo, accion, a);
+        return service.serviciosReservaPrivada(
+                datos.codigo(),
+                datos.clave(),
+                datos.servicios()
+        );
     }
-
-    // Consultar estado de limpieza
 
     @GetMapping("/limpieza")
-    public Map<String, Object> limpieza(Authentication a) {
+    public Map<String, Object> limpieza(
+            Authentication authentication) {
 
-        return service.limpiezas(a);
+        return service.limpiezas(authentication);
     }
-
-    // Datos de una asignación de limpieza
-
-    public record Limpieza(
-            String persona,
-            String estado) {
-    }
-
-    // Actualizar limpieza de una habitación
 
     @PutMapping("/limpieza/{codigo}")
     public Map<String, Object> limpiar(
             @PathVariable String codigo,
-            @RequestBody Limpieza d,
-            Authentication a) {
+            @RequestBody Limpieza datos,
+            Authentication authentication) {
 
         return service.limpieza(
                 codigo,
-                d.persona(),
-                d.estado(),
-                a);
+                datos.persona(),
+                datos.estado(),
+                authentication
+        );
     }
-
-    // Consultar reportes administrativos
 
     @GetMapping("/reportes")
-    public List<Reserva> reportes(Authentication a) {
+    public List<Reserva> reportes(
+            Authentication authentication) {
 
-        return service.reportes(a);
+        return service.reportes(authentication);
     }
 
-    // Consultar alertas de habitaciones
-
     @GetMapping("/alertas")
-    public List<Map<String, String>> alertas(Authentication a) {
+    public List<Map<String, String>> alertas(
+            Authentication authentication) {
 
-        return service.alertas(a);
+        return service.alertas(authentication);
     }
 }
