@@ -13,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -37,6 +38,12 @@ public class AuthController {
             String email,
             String nombre,
             String password) {
+    }
+
+    public record DatosPerfil(
+            String nombre,
+            String passwordActual,
+            String passwordNueva) {
     }
 
     private ResponseCookie cookie(String value, long age) {
@@ -110,9 +117,39 @@ public class AuthController {
     @GetMapping("/me")
     public Map<String, Object> me(Authentication a) {
 
+        var perfil = service.obtenerPerfil(a.getName());
+
         return Map.of(
-                "email", a.getName(),
+                "email", perfil.email(),
+                "nombre", perfil.nombre(),
+                "rol", perfil.rol(),
                 "roles", a.getAuthorities()
         );
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<AuthService.Perfil> actualizarPerfil(
+            Authentication a,
+            @RequestBody DatosPerfil d) {
+
+        var perfil = service.actualizarPerfil(
+                a.getName(),
+                d.nombre(),
+                d.passwordActual(),
+                d.passwordNueva()
+        );
+
+        if (d.passwordNueva() != null
+                && !d.passwordNueva().isEmpty()) {
+
+            return ResponseEntity.ok()
+                    .header(
+                            HttpHeaders.SET_COOKIE,
+                            cookie("", 0).toString()
+                    )
+                    .body(perfil);
+        }
+
+        return ResponseEntity.ok(perfil);
     }
 }

@@ -27,7 +27,7 @@ public class DatosIniciales {
                 {"admin@descanso.test", "Administrador", "ADMIN"},
                 {"recepcion@descanso.test", "Recepción", "RECEPCION"},
                 {"limpieza@descanso.test", "Camarera", "LIMPIEZA"},
-                {"huesped@descanso.test", "Huésped", "HUESPED"}
+                {"cliente@descanso.test", "Cliente", "CLIENTE"}
             };
 
             for (var u : users) {

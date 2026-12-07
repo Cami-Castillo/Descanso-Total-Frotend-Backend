@@ -49,6 +49,13 @@ public class AuthService {
             String rol,
             String refresh) {
     }
+
+    public record Perfil(
+            String email,
+            String nombre,
+            String rol) {
+    }
+
     private boolean tieneAcceso(Usuario u) {
 
         return u.rol != null &&
@@ -76,10 +83,10 @@ public class AuthService {
                 "Credenciales o sesión inválidas"
         );
     }
-    @Transactional
-    public Sesion login(String email, String password) {
 
-        if (email == null || password == null) {
+    private Usuario obtenerUsuario(String email) {
+
+        if (email == null) {
             throw denied();
         }
 
@@ -87,8 +94,23 @@ public class AuthService {
                 email.trim().toLowerCase(Locale.ROOT)
         ).orElseThrow(this::denied);
 
-        if (!tieneAcceso(u)
-                || !encoder.matches(password, u.passwordHash)) {
+        if (!tieneAcceso(u)) {
+            throw denied();
+        }
+
+        return u;
+    }
+
+    @Transactional
+    public Sesion login(String email, String password) {
+
+        if (email == null || password == null) {
+            throw denied();
+        }
+
+        var u = obtenerUsuario(email);
+
+        if (!encoder.matches(password, u.passwordHash)) {
             throw denied();
         }
 
@@ -152,6 +174,73 @@ public class AuthService {
         repo.save(u);
     }
 
+    @Transactional(readOnly = true)
+    public Perfil obtenerPerfil(String email) {
+
+        var u = obtenerUsuario(email);
+
+        return new Perfil(
+                u.email,
+                u.nombre,
+                u.rol
+        );
+    }
+
+    @Transactional
+    public Perfil actualizarPerfil(
+            String email,
+            String nombre,
+            String passwordActual,
+            String passwordNueva) {
+
+        var u = obtenerUsuario(email);
+
+        if (nombre == null || nombre.isBlank()
+                || nombre.trim().length() > 255) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El nombre ingresado no es válido"
+            );
+        }
+
+        if (passwordNueva != null && !passwordNueva.isEmpty()) {
+
+            if (passwordActual == null
+                    || !encoder.matches(passwordActual, u.passwordHash)) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "La contraseña actual es incorrecta"
+                );
+            }
+
+            if (passwordNueva.isBlank()
+                    || passwordNueva.length() < 8
+                    || passwordNueva.getBytes(StandardCharsets.UTF_8).length > 72) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "La nueva contraseña no es válida"
+                );
+            }
+
+            u.passwordHash = encoder.encode(passwordNueva);
+            u.refreshHash = null;
+            u.refreshExpira = null;
+        }
+
+        u.nombre = nombre.trim();
+
+        repo.save(u);
+
+        return new Perfil(
+                u.email,
+                u.nombre,
+                u.rol
+        );
+    }
+
     @Transactional
     public Sesion refresh(String token) {
 
@@ -165,6 +254,7 @@ public class AuthService {
         if (!tieneAcceso(u)
                 || u.refreshExpira == null
                 || u.refreshExpira.isBefore(Instant.now())) {
+
             throw denied();
         }
 
@@ -175,6 +265,7 @@ public class AuthService {
     public void logout(String token) {
 
         if (token != null) {
+
             repo.findByRefreshHash(hash(token))
                     .ifPresent(u -> {
                         u.refreshHash = null;

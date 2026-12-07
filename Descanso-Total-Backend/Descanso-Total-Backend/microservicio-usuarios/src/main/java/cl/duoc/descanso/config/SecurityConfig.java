@@ -71,8 +71,8 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    @Bean
-    SecurityFilterChain security(HttpSecurity http) throws Exception {
+        @Bean
+        SecurityFilterChain security(HttpSecurity http) throws Exception {
 
         var roles = new JwtGrantedAuthoritiesConverter();
 
@@ -89,12 +89,13 @@ public class SecurityConfig {
                 .sessionManagement(s -> s
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                .authorizeHttpRequests(a -> a
-                        .requestMatchers(
-                                "/api/v1/auth/registro"
-                        ).denyAll()
+               .authorizeHttpRequests(a -> a
+                        .dispatcherTypeMatchers(
+                                jakarta.servlet.DispatcherType.ERROR
+                        ).permitAll()
 
                         .requestMatchers(
+                                "/api/v1/auth/registro",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout",
@@ -112,5 +113,5 @@ public class SecurityConfig {
                 )
 
                 .build();
-    }
+        }
 }
