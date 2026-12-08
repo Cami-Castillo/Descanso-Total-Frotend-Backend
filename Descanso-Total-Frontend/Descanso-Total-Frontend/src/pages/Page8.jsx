@@ -1,204 +1,609 @@
-
-import {api} from "../services/api";
 import React, { useEffect, useState } from "react";
+import { api } from "../services/api";
+
+const estados = [
+    "Solicitada",
+    "Confirmada",
+    "Check-in",
+    "Check-out",
+    "Cancelada"
+];
+
+const colores = {
+    Solicitada: "bg-warning text-dark",
+    Confirmada: "bg-success",
+    "Check-in": "bg-primary",
+    "Check-out": "bg-secondary",
+    Cancelada: "bg-danger"
+};
+
+const moneda = valor =>
+    "$" + Number(valor ?? 0).toLocaleString("es-CL");
 
 export default function Page8() {
-  const [reservas,setReservas]=useState([]);
-  const [alertas,setAlertas]=useState([]);
-  useEffect(()=>{const cargar=()=>{api("/reservas").then(setReservas).catch(e=>{setMensaje(e.message);setTipoMensaje("danger")});api("/alertas").then(setAlertas).catch(()=>{})};cargar();const timer=setInterval(cargar,15000);return()=>clearInterval(timer)},[]);
 
-  const [buscarCodigo, setBuscarCodigo] = useState("");
-  const [filtroEstado, setFiltroEstado] = useState("Todos");
-  const [mensaje, setMensaje] = useState("");
-  const [tipoMensaje, setTipoMensaje] = useState("");
+    const [reservas, setReservas] = useState([]);
+    const [alertas, setAlertas] = useState([]);
 
-  useEffect(() => {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "/styles/RF06-Gestionar reservas-estilos.css";
-    link.setAttribute("data-page-style", "");
-    document.head.appendChild(link);
+    const [busqueda, setBusqueda] = useState("");
+    const [filtroEstado, setFiltroEstado] = useState("Todos");
 
-    return () => link.remove();
-  }, []);
+    const [mensaje, setMensaje] = useState("");
+    const [error, setError] = useState("");
+    const [errorAlertas, setErrorAlertas] = useState("");
 
-  const totalSolicitadas = reservas.filter(
-    (reserva) => reserva.estado === "Solicitada"
-  ).length;
+    const [ocupado, setOcupado] = useState(false);
+    const [cargando, setCargando] = useState(true);
 
-  const totalConfirmadas = reservas.filter(
-    (reserva) => reserva.estado === "Confirmada"
-  ).length;
+    const [pagina, setPagina] = useState(1);
 
-  const totalReservas = reservas.length;
+    const porPagina = 10;
 
-  const reservasFiltradas = reservas.filter((reserva) => {
-    const coincideCodigo = reserva.codigo
-      .toUpperCase()
-      .includes(buscarCodigo.trim().toUpperCase());
+    useEffect(() => {
 
-    const coincideEstado =
-      filtroEstado === "Todos" || reserva.estado === filtroEstado;
+        let activo = true;
+        let consultando = false;
 
-    return coincideCodigo && coincideEstado;
-  });
+        async function cargar() {
 
-  function fechasSeCruzan(entrada1, salida1, entrada2, salida2) {
-    const inicio1 = new Date(entrada1);
-    const fin1 = new Date(salida1);
-    const inicio2 = new Date(entrada2);
-    const fin2 = new Date(salida2);
+            if (consultando || ocupado) {
+                return;
+            }
 
-    return inicio1 < fin2 && fin1 > inicio2;
-  }
+            consultando = true;
 
-  async function confirmarReserva(codigo){try{const r=await api('/reservas/'+codigo+'/estado/confirmar','PUT');setReservas(old=>old.map(x=>x.codigo===codigo?r:x));setMensaje('Reserva confirmada correctamente.');setTipoMensaje('success')}catch(e){setMensaje(e.message);setTipoMensaje('danger')}}
+            try {
 
-  return (
-    <>
-      <main className="container my-5">
-        <h1>Gestión de reservas</h1>{alertas.map(a=><p className="alert alert-warning" key={a.codigo}>{a.codigo}: {a.mensaje}</p>)}
+                const resultados = await Promise.allSettled([
+                    api("/reservas"),
+                    api("/alertas")
+                ]);
 
-        <p>
-          Consulta las reservas del hotel y confirma las solicitudes
-          que tengan disponibilidad.
-        </p>
+                if (!activo) {
+                    return;
+                }
 
-        <section className="row g-3 mt-4">
-          <div className="col-md-4">
-            <div className="card text-center h-100">
-              <div className="card-body">
-                <h3 className="card-title">Solicitudes</h3>
-                <p className="fs-2">{totalSolicitadas}</p>
-              </div>
+                if (resultados[0].status === "fulfilled") {
+
+                    setReservas(resultados[0].value);
+                    setError("");
+
+                } else {
+
+                    setError(resultados[0].reason.message);
+                }
+
+                if (resultados[1].status === "fulfilled") {
+
+                    setAlertas(resultados[1].value);
+                    setErrorAlertas("");
+
+                } else {
+
+                    setErrorAlertas(
+                        "No se pudieron actualizar las alertas."
+                    );
+                }
+
+            } finally {
+
+                consultando = false;
+
+                if (activo) {
+                    setCargando(false);
+                }
+            }
+        }
+
+        cargar();
+
+        const timer = setInterval(cargar, 15000);
+
+        return () => {
+
+            activo = false;
+            clearInterval(timer);
+        };
+
+    }, [ocupado]);
+
+    useEffect(() => {
+
+        setPagina(1);
+
+    }, [busqueda, filtroEstado]);
+
+    async function confirmarReserva(reserva) {
+
+        if (ocupado) {
+            return;
+        }
+
+        if (!window.confirm(
+            "¿Deseas confirmar la reserva " +
+            reserva.codigo + "?"
+        )) {
+            return;
+        }
+
+        setOcupado(true);
+        setError("");
+        setMensaje("");
+
+        try {
+
+            const actualizada = await api(
+                "/reservas/" +
+                encodeURIComponent(reserva.codigo) +
+                "/estado/confirmar",
+                "PUT"
+            );
+
+            setReservas(anterior =>
+                anterior.map(r =>
+                    r.codigo === actualizada.codigo
+                        ? actualizada
+                        : r
+                )
+            );
+
+            setMensaje(
+                "Reserva confirmada. El huésped ya puede realizar el pago."
+            );
+
+        } catch (e) {
+
+            setError(e.message);
+
+        } finally {
+
+            setOcupado(false);
+        }
+    }
+
+    const filtradas = reservas.filter(reserva => {
+
+        const texto = busqueda.trim().toLowerCase();
+
+        const coincideTexto = [
+            reserva.codigo,
+            reserva.nombre,
+            reserva.apellido,
+            reserva.email
+        ].join(" ").toLowerCase().includes(texto);
+
+        const coincideEstado =
+            filtroEstado === "Todos" ||
+            reserva.estado === filtroEstado;
+
+        return coincideTexto && coincideEstado;
+    });
+
+    const totalPaginas = Math.max(
+        1,
+        Math.ceil(filtradas.length / porPagina)
+    );
+
+    const paginaActual = Math.min(
+        pagina,
+        totalPaginas
+    );
+
+    const visibles = filtradas.slice(
+        (paginaActual - 1) * porPagina,
+        paginaActual * porPagina
+    );
+
+    function enlace(ruta, codigo) {
+
+        return ruta + "?codigo=" +
+            encodeURIComponent(codigo);
+    }
+
+    return (
+
+        <main className="container py-4">
+
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+                <div>
+
+                    <h1>Gestión de reservas</h1>
+
+                    <p className="text-muted mb-0">
+                        Administra las reservas y solicitudes
+                        de Hotel Descanso Total.
+                    </p>
+
+                </div>
+
+                <a
+                    href="/rf02-registrar-reserva"
+                    className="btn btn-primary"
+                >
+                    <i className="bi bi-calendar-plus me-2"></i>
+                    Nueva reserva
+                </a>
+
             </div>
-          </div>
 
-          <div className="col-md-4">
-            <div className="card text-center h-100">
-              <div className="card-body">
-                <h3 className="card-title">Confirmadas</h3>
-                <p className="fs-2">{totalConfirmadas}</p>
-              </div>
-            </div>
-          </div>
+            <div className="row g-3 mb-4">
 
-          <div className="col-md-4">
-            <div className="card text-center h-100">
-              <div className="card-body">
-                <h3 className="card-title">Total reservas</h3>
-                <p className="fs-2">{totalReservas}</p>
-              </div>
-            </div>
-          </div>
-        </section>
+                {[
+                    ["Total reservas", reservas.length],
+                    [
+                        "Solicitadas",
+                        reservas.filter(r =>
+                            r.estado === "Solicitada"
+                        ).length
+                    ],
+                    [
+                        "Confirmadas",
+                        reservas.filter(r =>
+                            r.estado === "Confirmada"
+                        ).length
+                    ],
+                    [
+                        "Huéspedes alojados (reservas)",
+                        reservas.filter(r =>
+                            r.estado === "Check-in"
+                        ).length
+                    ]
+                ].map(([titulo, cantidad]) => (
 
-        <section className="row g-3 mt-4">
-          <div className="col-md-6">
-            <label htmlFor="buscarCodigo" className="form-label">
-              Buscar por código
-            </label>
+                    <div
+                        className="col-6 col-lg-3"
+                        key={titulo}
+                    >
 
-            <input
-              type="text"
-              id="buscarCodigo"
-              className="form-control"
-              placeholder="Ej: DT-1234"
-              value={buscarCodigo}
-              onChange={(e) => setBuscarCodigo(e.target.value)}
-            />
-          </div>
+                        <div className="card shadow-sm h-100">
 
-          <div className="col-md-6">
-            <label htmlFor="filtroEstado" className="form-label">
-              Filtrar por estado
-            </label>
+                            <div className="card-body">
 
-            <select
-              id="filtroEstado"
-              className="form-select"
-              value={filtroEstado}
-              onChange={(e) => setFiltroEstado(e.target.value)}
-            >
-              <option value="Todos">Todos</option>
-              <option value="Solicitada">Solicitada</option>
-              <option value="Confirmada">Confirmada</option>
-              <option value="Check-in">Check-in</option>
-              <option value="Check-out">Check-out</option>
-              <option value="Cancelada">Cancelada</option>
-            </select>
-          </div>
-        </section>
+                                <p className="text-muted">
+                                    {titulo}
+                                </p>
 
-        <section className="mt-5">
-          <h2>Reservas registradas</h2>
+                                <h3 className="mb-0">
+                                    {cantidad}
+                                </h3>
 
-          <div className="table-responsive mt-3">
-            <table className="table table-striped table-hover align-middle">
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Huésped</th>
-                  <th>Habitación</th>
-                  <th>Entrada</th>
-                  <th>Salida</th>
-                  <th>Estado</th>
-                  <th>Acción</th>
-                </tr>
-              </thead>
+                            </div>
 
-              <tbody>
-                {reservasFiltradas.map((reserva) => (
-                  <tr key={reserva.codigo}>
-                    <td>{reserva.codigo}</td>
-                    <td>
-                      {reserva.nombre} {reserva.apellido}
-                    </td>
-                    <td>{reserva.habitacion}</td>
-                    <td>{reserva.entrada}</td>
-                    <td>{reserva.salida}</td>
-                    <td>{reserva.estado}</td>
+                        </div>
 
-                    <td>
-                      {reserva.estado === "Solicitada" ? (
-                        <button
-                          type="button"
-                          className="btn btn-success btn-sm"
-                          onClick={() =>
-                            confirmarReserva(reserva.codigo)
-                          }
-                        >
-                          Confirmar
-                        </button>
-                      ) : (
-                        "Sin acciones"
-                      )}
-                    </td>
-                  </tr>
+                    </div>
+
                 ))}
-              </tbody>
-            </table>
-          </div>
 
-          {reservasFiltradas.length === 0 && (
-            <p className="mt-3 text-muted">
-              No existen reservas para mostrar.
-            </p>
-          )}
+            </div>
 
-          {mensaje && (
-            <p className={`mt-3 text-${tipoMensaje}`} role="status">
-              {mensaje}
-            </p>
-          )}
-        </section>
-      </main>
+            <section className="card shadow-sm mb-4">
 
-      <footer className="text-center">
-        <p>
-          © 2026 Hotel Descanso Total · Viña del Mar, Chile
-        </p>
-      </footer>
-    </>
-  );
+                <div className="card-body">
+
+                    <h3>
+                        <i className="bi bi-bell me-2"></i>
+                        Alertas de recepción
+                    </h3>
+
+                    {errorAlertas ? (
+
+                        <p className="text-danger">
+                            {errorAlertas}
+                        </p>
+
+                    ) : alertas.length === 0 ? (
+
+                        <p className="text-success mb-2">
+                            {cargando
+                                ? "Consultando alertas..."
+                                : "No existen alertas pendientes."}
+                        </p>
+
+                    ) : (
+
+                        alertas.map(alerta => (
+
+                            <div
+                                className="alert alert-warning"
+                                key={alerta.codigo}
+                            >
+
+                                <strong>{alerta.codigo}</strong>
+
+                                {" — "}{alerta.mensaje}
+
+                            </div>
+
+                        ))
+                    )}
+
+                    <small className="text-muted">
+                        Actualización automática cada 15 segundos.
+                    </small>
+
+                </div>
+
+            </section>
+
+            {error && (
+
+                <div className="alert alert-danger" role="alert">
+                    {error}
+                </div>
+            )}
+
+            {mensaje && (
+
+                <div className="alert alert-success" role="status">
+                    {mensaje}
+                </div>
+            )}
+
+            <section className="card shadow-sm">
+
+                <div className="card-body">
+
+                    <h3>Reservas registradas</h3>
+
+                    <div className="row g-3 mb-4">
+
+                        <div className="col-md-8">
+
+                            <label
+                                htmlFor="buscarReserva"
+                                className="form-label"
+                            >
+                                Buscar reserva
+                            </label>
+
+                            <input
+                                id="buscarReserva"
+                                className="form-control"
+                                placeholder="Código, huésped o correo"
+                                value={busqueda}
+                                onChange={e =>
+                                    setBusqueda(e.target.value)
+                                }
+                            />
+
+                        </div>
+
+                        <div className="col-md-4">
+
+                            <label
+                                htmlFor="filtroEstado"
+                                className="form-label"
+                            >
+                                Estado
+                            </label>
+
+                            <select
+                                id="filtroEstado"
+                                className="form-select"
+                                value={filtroEstado}
+                                onChange={e =>
+                                    setFiltroEstado(e.target.value)
+                                }
+                            >
+
+                                <option value="Todos">
+                                    Todos los estados
+                                </option>
+
+                                {estados.map(estado => (
+
+                                    <option
+                                        key={estado}
+                                        value={estado}
+                                    >
+                                        {estado}
+                                    </option>
+
+                                ))}
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div className="table-responsive">
+
+                        <table className="table table-striped align-middle">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Huésped</th>
+                                    <th>Habitación</th>
+                                    <th>Entrada</th>
+                                    <th>Salida</th>
+                                    <th>Total</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {visibles.map(reserva => (
+
+                                    <tr key={reserva.codigo}>
+
+                                        <td>{reserva.codigo}</td>
+
+                                        <td>
+                                            {reserva.nombre} {reserva.apellido}
+                                        </td>
+
+                                        <td>{reserva.habitacion}</td>
+
+                                        <td>{reserva.entrada}</td>
+
+                                        <td>{reserva.salida}</td>
+
+                                        <td>{moneda(reserva.total)}</td>
+
+                                        <td>
+
+                                            <span className={
+                                                "badge " +
+                                                (colores[reserva.estado] ||
+                                                    "bg-secondary")
+                                            }>
+                                                {reserva.estado}
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <div className="d-flex flex-wrap gap-2">
+
+                                                <a
+                                                    className="btn btn-sm btn-outline-primary"
+                                                    href={enlace(
+                                                        "/rf03-estado-de-reserva",
+                                                        reserva.codigo
+                                                    )}
+                                                >
+                                                    Ver detalle
+                                                </a>
+
+                                                {reserva.estado === "Solicitada" && (
+
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm btn-success"
+                                                        disabled={ocupado}
+                                                        onClick={() =>
+                                                            confirmarReserva(reserva)
+                                                        }
+                                                    >
+                                                        Confirmar
+                                                    </button>
+
+                                                )}
+
+                                                {reserva.estado === "Confirmada" && (
+
+                                                    <a
+                                                        className="btn btn-sm btn-success"
+                                                        href={enlace(
+                                                            "/rf07-check-in",
+                                                            reserva.codigo
+                                                        )}
+                                                    >
+                                                        Check-in
+                                                    </a>
+
+                                                )}
+
+                                                {reserva.estado === "Check-in" && (
+
+                                                    <a
+                                                        className="btn btn-sm btn-success"
+                                                        href={enlace(
+                                                            "/rf09-check-out-y-cobro",
+                                                            reserva.codigo
+                                                        )}
+                                                    >
+                                                        Check-out
+                                                    </a>
+
+                                                )}
+
+                                                {["Solicitada", "Confirmada"].includes(
+                                                    reserva.estado
+                                                ) && (
+
+                                                    <a
+                                                        className="btn btn-sm btn-outline-danger"
+                                                        href={enlace(
+                                                            "/rf05-cancelar-reserva",
+                                                            reserva.codigo
+                                                        )}
+                                                    >
+                                                        Cancelar
+                                                    </a>
+
+                                                )}
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                ))}
+
+                                {visibles.length === 0 && (
+
+                                    <tr>
+
+                                        <td
+                                            colSpan="8"
+                                            className="text-center text-muted py-4"
+                                        >
+                                            {cargando
+                                                ? "Cargando reservas..."
+                                                : "No existen reservas para mostrar."}
+                                        </td>
+
+                                    </tr>
+
+                                )}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+
+                        <p className="text-muted mb-0">
+                            {filtradas.length} reservas encontradas.
+                        </p>
+
+                        <div className="d-flex align-items-center gap-3">
+
+                            <button
+                                className="btn btn-outline-primary"
+                                disabled={paginaActual === 1}
+                                onClick={() =>
+                                    setPagina(paginaActual - 1)
+                                }
+                            >
+                                Anterior
+                            </button>
+
+                            <span>
+                                {paginaActual} / {totalPaginas}
+                            </span>
+
+                            <button
+                                className="btn btn-outline-primary"
+                                disabled={paginaActual === totalPaginas}
+                                onClick={() =>
+                                    setPagina(paginaActual + 1)
+                                }
+                            >
+                                Siguiente
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+    );
 }

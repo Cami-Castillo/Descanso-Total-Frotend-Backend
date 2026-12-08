@@ -13,12 +13,19 @@ export default function Login({ onLogin }) {
 
         event.preventDefault();
 
+        if (cargando) {
+            return;
+        }
+
         setError("");
         setCargando(true);
 
         try {
 
-            const usuario = await login(email.trim(), password);
+            const usuario = await login(
+                email.trim(),
+                password
+            );
 
             onLogin(usuario);
 
@@ -33,115 +40,170 @@ export default function Login({ onLogin }) {
     }
 
     return (
-        <main className="container py-5">
+        <main className="hotel-acceso">
 
-            <div
-                className="card shadow-sm mx-auto"
-                style={{ maxWidth: 470 }}
-            >
+            <div className="container">
 
-                <div className="card-body p-4">
+                <div className="row g-0 acceso-panel">
 
-                    <h1 style={{ color: "#0b2d48" }}>
-                        Iniciar sesión
-                    </h1>
+                    <div className="col-lg-6">
 
-                    <p className="text-muted">
-                        Hotel Descanso Total
-                    </p>
+                        <section className="acceso-imagen">
 
-                    <form onSubmit={ingresar}>
+                            <div className="acceso-imagen-contenido">
 
-                        <label
-                            htmlFor="loginEmail"
-                            className="form-label"
-                        >
-                            Correo electrónico
-                        </label>
+                                <img
+                                    src="/images/logo-dt.svg"
+                                    alt="Hotel Descanso Total"
+                                    width="320"
+                                />
 
-                        <input
-                            id="loginEmail"
-                            className="form-control mb-3"
-                            type="email"
-                            value={email}
-                            onChange={e => setEmail(e.target.value)}
-                            autoComplete="username"
-                            required
-                        />
+                                <h2>Bienvenido a tu descanso</h2>
 
-                        <label
-                            htmlFor="loginPassword"
-                            className="form-label"
-                        >
-                            Contraseña
-                        </label>
+                                <p>
+                                    Disfruta una experiencia
+                                    inolvidable frente al mar.
+                                </p>
 
-                        <div className="input-group mb-3">
+                            </div>
 
-                            <input
-                                id="loginPassword"
-                                className="form-control"
-                                type={mostrar ? "text" : "password"}
-                                value={password}
-                                onChange={e => setPassword(e.target.value)}
-                                autoComplete="current-password"
-                                required
-                            />
+                        </section>
 
-                            <button
-                                type="button"
-                                className="btn btn-outline-secondary"
-                                aria-label={
-                                    mostrar
-                                        ? "Ocultar contraseña"
-                                        : "Mostrar contraseña"
-                                }
-                                onClick={() => setMostrar(!mostrar)}
+                    </div>
+
+                    <div className="col-lg-6">
+
+                        <div className="acceso-formulario">
+
+                            <span className="acceso-etiqueta">
+                                ACCEDE A TU CUENTA
+                            </span>
+
+                            <h1>Iniciar sesión</h1>
+
+                            <p className="text-muted mb-4">
+                                Bienvenido a Hotel Descanso Total.
+                            </p>
+
+                            <form onSubmit={ingresar}>
+
+                                <fieldset disabled={cargando}>
+
+                                    <label
+                                        htmlFor="loginEmail"
+                                        className="form-label"
+                                    >
+                                        Correo electrónico
+                                    </label>
+
+                                    <input
+                                        id="loginEmail"
+                                        className="form-control mb-4"
+                                        type="email"
+                                        value={email}
+                                        onChange={e =>
+                                            setEmail(e.target.value)
+                                        }
+                                        placeholder="correo@ejemplo.com"
+                                        autoComplete="username"
+                                        required
+                                    />
+
+                                    <label
+                                        htmlFor="loginPassword"
+                                        className="form-label"
+                                    >
+                                        Contraseña
+                                    </label>
+
+                                    <div className="input-group mb-4">
+
+                                        <input
+                                            id="loginPassword"
+                                            className="form-control"
+                                            type={mostrar
+                                                ? "text"
+                                                : "password"}
+                                            value={password}
+                                            onChange={e =>
+                                                setPassword(e.target.value)
+                                            }
+                                            autoComplete="current-password"
+                                            required
+                                        />
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary"
+                                            aria-label={mostrar
+                                                ? "Ocultar contraseña"
+                                                : "Mostrar contraseña"}
+                                            onClick={() =>
+                                                setMostrar(!mostrar)
+                                            }
+                                        >
+
+                                            <i className={mostrar
+                                                ? "bi bi-eye-slash"
+                                                : "bi bi-eye"}>
+                                            </i>
+
+                                        </button>
+
+                                    </div>
+
+                                    {error && (
+
+                                        <div
+                                            className="alert alert-danger"
+                                            role="alert"
+                                        >
+                                            {error}
+                                        </div>
+
+                                    )}
+
+                                    <button
+                                        type="submit"
+                                        className="btn btn-dorado w-100"
+                                        disabled={cargando}
+                                    >
+
+                                        <i className="bi bi-box-arrow-in-right me-2"></i>
+
+                                        {cargando
+                                            ? "Ingresando..."
+                                            : "Iniciar sesión"}
+
+                                    </button>
+
+                                </fieldset>
+
+                            </form>
+
+                            <hr />
+
+                            <p className="text-center text-muted">
+                                ¿Todavía no tienes una cuenta?
+                            </p>
+
+                            <a
+                                href="/registro"
+                                className="btn btn-outline-primary w-100"
                             >
-                                <i className={
-                                    mostrar
-                                        ? "bi bi-eye-slash"
-                                        : "bi bi-eye"
-                                }></i>
-                            </button>
+                                Crear cuenta
+                            </a>
+
+                            <a
+                                href="/"
+                                className="btn btn-link mt-3"
+                            >
+                                Volver al inicio
+                            </a>
 
                         </div>
 
-                        {error && (
-                            <div className="alert alert-danger" role="alert">
-                                {error}
-                            </div>
-                        )}
-
-                        <button
-                            type="submit"
-                            className="btn btn-primary w-100"
-                            disabled={cargando}
-                        >
-                            {cargando ? "Ingresando..." : "Ingresar"}
-                        </button>
-
-                    </form>
-
-                    <hr />
-
-                    <p className="text-center text-muted">
-                        ¿Todavía no tienes una cuenta?
-                    </p>
-
-                    <a
-                        href="/registro"
-                        className="btn btn-outline-primary w-100"
-                    >
-                        Crear cuenta
-                    </a>
-
-                    <a
-                        href="/"
-                        className="btn btn-link w-100 mt-2"
-                    >
-                        Volver al inicio
-                    </a>
+                    </div>
 
                 </div>
 

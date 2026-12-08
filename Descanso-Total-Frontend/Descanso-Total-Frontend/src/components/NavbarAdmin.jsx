@@ -25,7 +25,10 @@ export default function NavbarAdmin({ user }) {
     }
 
     return (
-        <nav className="navbar navbar-expand-xl bg-light border-bottom">
+        <nav
+            className="navbar navbar-expand-xl hotel-navbar hotel-navbar-admin"
+            data-bs-theme="dark"
+        >
 
             <div className="container-fluid">
 
@@ -35,10 +38,10 @@ export default function NavbarAdmin({ user }) {
                     onClick={cerrarMenus}
                 >
                     <img
-                        src="/images/logo.png"
-                        alt="Hotel Descanso Total"
-                        style={{ width: "160px", height: "auto" }}
-                    />
+                    src="/images/logo-dt.svg"
+                    alt="Hotel Descanso Total"
+                    width="215"
+                />
                 </a>
 
                 <button
@@ -79,7 +82,7 @@ export default function NavbarAdmin({ user }) {
 
                             <button
                                 type="button"
-                                className="nav-link dropdown-toggle"
+                                className="nav-link dropdown-toggle hotel-cuenta"
                                 aria-expanded={cuentaAbierta}
                                 onClick={() =>
                                     setCuentaAbierta(!cuentaAbierta)
@@ -89,10 +92,13 @@ export default function NavbarAdmin({ user }) {
                                 Mi cuenta
                             </button>
 
-                            <ul className={
-                                "dropdown-menu dropdown-menu-end" +
-                                (cuentaAbierta ? " show" : "")
-                            }>
+                            <ul
+                                data-bs-theme="light"
+                                className={
+                                    "dropdown-menu dropdown-menu-end" +
+                                    (cuentaAbierta ? " show" : "")
+                                }
+                            >
 
                                 <li>
                                     <span className="dropdown-header">

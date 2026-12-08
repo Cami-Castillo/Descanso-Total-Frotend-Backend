@@ -1,0 +1,251 @@
+.hotel-acceso {
+    background-color: #F8F5F0;
+    padding: 50px 0;
+    min-height: calc(100vh - 100px);
+    display: flex;
+    align-items: center;
+}
+
+.acceso-panel {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 35px rgba(8, 43, 76, 0.10);
+}
+
+.acceso-imagen {
+    position: relative;
+    min-height: 560px;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    background-image: linear-gradient(
+        0deg,
+        rgba(8, 43, 76, 0.95),
+        rgba(8, 43, 76, 0.15)
+    ), url("/images/portada.webp");
+    background-size: cover;
+    background-position: center;
+    padding: 40px;
+}
+
+.acceso-imagen-contenido {
+    width: 100%;
+}
+
+.acceso-imagen h2 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: 34px;
+    font-weight: 500;
+    margin: 25px 0 15px;
+}
+
+.acceso-imagen p {
+    color: #FFFFFF;
+    font-size: 16px;
+}
+
+.acceso-formulario {
+    padding: 45px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.acceso-etiqueta {
+    color: #96702F;
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.acceso-formulario h1 {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-size: 38px;
+    font-weight: 500;
+}
+
+.acceso-formulario .form-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.acceso-formulario .form-control {
+    background-color: #FCFBF9;
+    min-height: 46px;
+}
+
+.acceso-formulario .btn-dorado,
+.acceso-formulario .btn-outline-primary {
+    border-radius: 30px;
+    padding: 12px 22px;
+}
+
+.acceso-formulario .btn-dorado {
+    color: #FFFFFF;
+}
+
+.acceso-formulario hr {
+    border-color: #D4A64E;
+    margin: 25px 0;
+}
+
+.acceso-formulario .input-group .btn {
+    border-color: #CDD3D9;
+}
+
+.perfil-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    padding: 45px 20px 65px;
+    text-align: center;
+    border-bottom: 2px solid #D4A64E;
+}
+
+.perfil-banner h1 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: 42px;
+    font-weight: 500;
+}
+
+.perfil-banner p {
+    color: #FFFFFF;
+    margin-bottom: 0;
+}
+
+.perfil-contenido {
+    position: relative;
+    margin-top: 40px;
+    padding-bottom: 60px;
+}
+
+.perfil-identidad {
+    background-color: #082B4C;
+    border-radius: 12px;
+    padding: 32px 22px;
+    text-align: center;
+    color: #FFFFFF;
+    overflow-wrap: anywhere;
+}
+
+.perfil-identidad > i {
+    font-size: 75px;
+    color: #E5C581;
+}
+
+.perfil-identidad h2 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: 27px;
+    margin-top: 15px;
+}
+
+.perfil-identidad p {
+    color: #E0E7EE;
+}
+
+.perfil-rol {
+    display: inline-block;
+    border: 1px solid #D4A64E;
+    color: #E5C581;
+    border-radius: 20px;
+    padding: 5px 16px;
+    font-size: 13px;
+}
+
+.perfil-panel {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 40px;
+    margin-bottom: 30px;
+}
+
+.perfil-panel h2 {
+    font-family: Georgia, serif;
+    font-size: 27px;
+    margin-bottom: 20px;
+}
+
+.perfil-panel h2 i {
+    color: #96702F;
+}
+
+@media (max-width: 991.98px) {
+
+    .acceso-imagen {
+        min-height: 280px;
+        padding: 30px;
+    }
+
+    .acceso-formulario {
+        padding: 35px;
+    }
+
+}
+
+@media (max-width: 575.98px) {
+
+    .hotel-acceso {
+        padding: 25px 0;
+    }
+
+    .acceso-formulario {
+        padding: 25px;
+    }
+
+    .acceso-formulario h1 {
+        font-size: 30px;
+    }
+
+    .acceso-imagen h2 {
+        font-size: 27px;
+    }
+
+    .perfil-panel {
+        padding: 22px;
+    }
+
+}
+
+.perfil-panel .row {
+    --bs-gutter-x: 1.75rem;
+    --bs-gutter-y: 1.5rem;
+}
+
+.perfil-panel .form-label {
+    margin-bottom: 10px;
+    font-weight: 500;
+}
+
+.perfil-panel .form-control {
+    min-height: 48px;
+}
+
+.perfil-identidad .btn {
+    border-radius: 30px;
+    padding: 12px 20px;
+}
+
+.perfil-identidad {
+    padding: 40px 28px;
+}
+
+.perfil-banner {
+    padding: 50px 20px;
+}
+
+@media (max-width: 575.98px) {
+    .perfil-contenido {
+        margin-top: 25px;
+    }
+
+    .perfil-panel {
+        padding: 22px;
+    }
+}

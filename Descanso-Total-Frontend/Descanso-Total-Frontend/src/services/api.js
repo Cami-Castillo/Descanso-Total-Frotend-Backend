@@ -83,12 +83,22 @@ export async function login(email, password) {
     return session;
 }
 
-export async function registro(nombre, email, password) {
+export async function registro(
+    nombre,
+    email,
+    password,
+    apellido,
+    rut,
+    telefono
+) {
 
     return auth("registro", {
         nombre,
         email,
-        password
+        password,
+        apellido,
+        rut,
+        telefono
     });
 }
 

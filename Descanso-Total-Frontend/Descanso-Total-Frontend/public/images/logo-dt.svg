@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150">
+
+    <circle cx="65" cy="49" r="35" fill="#D4A64E"/>
+
+    <path
+        d="M11 82 Q40 65 66 81 T120 78 L120 87 Q92 99 65 88 T11 91Z"
+        fill="#082B4C"
+    />
+
+    <text
+        x="65"
+        y="77"
+        font-family="Georgia, serif"
+        font-size="65"
+        text-anchor="middle"
+        fill="#FFFFFF"
+    >DT</text>
+
+    <path
+        d="M12 91 Q40 76 66 91 T120 87"
+        stroke="#D4A64E"
+        stroke-width="4"
+        fill="none"
+    />
+
+    <path
+        d="M24 104 Q49 91 74 104 T116 99"
+        stroke="#D4A64E"
+        stroke-width="2.5"
+        fill="none"
+    />
+
+    <text
+        x="145"
+        y="61"
+        font-family="Georgia, serif"
+        font-size="28"
+        letter-spacing="1"
+        fill="#FFFFFF"
+    >DESCANSO TOTAL</text>
+
+    <text
+        x="147"
+        y="85"
+        font-family="Arial, sans-serif"
+        font-size="12"
+        letter-spacing="2"
+        fill="#E5C581"
+    >HOTEL &amp; SPA · VIÑA DEL MAR</text>
+
+    <text
+        x="147"
+        y="110"
+        font-size="19"
+        letter-spacing="6"
+        fill="#D4A64E"
+    >★★★★</text>
+
+</svg>

@@ -1,96 +1,180 @@
 import React, { useEffect, useState } from "react";
 import { perfil, actualizarPerfil } from "../services/api";
+import {
+    normalizarRut,
+    rutValido,
+    telefonoValido
+} from "../utils/validaciones";
 
 export default function Page14({ onPerfilActualizado }) {
 
     const [datos, setDatos] = useState(null);
-    const [nombre, setNombre] = useState("");
 
-    const [passwordActual, setPasswordActual] = useState("");
-    const [passwordNueva, setPasswordNueva] = useState("");
-    const [confirmacion, setConfirmacion] = useState("");
+    const [formulario, setFormulario] = useState({
+        nombre: "",
+        apellido: "",
+        rut: "",
+        telefono: "",
+        passwordActual: "",
+        passwordNueva: "",
+        confirmacion: ""
+    });
 
     const [cambiarPassword, setCambiarPassword] = useState(false);
-
     const [error, setError] = useState("");
     const [mensaje, setMensaje] = useState("");
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
 
+    function cargarDatos(resultado) {
+
+        setDatos(resultado);
+
+        setFormulario({
+            nombre: resultado.nombre || "",
+            apellido: resultado.apellido || "",
+            rut: resultado.rut || "",
+            telefono: resultado.telefono || "",
+            passwordActual: "",
+            passwordNueva: "",
+            confirmacion: ""
+        });
+    }
+
     useEffect(() => {
 
         perfil()
-            .then(resultado => {
-
-                setDatos(resultado);
-                setNombre(resultado.nombre);
-            })
+            .then(cargarDatos)
             .catch(e => setError(e.message))
             .finally(() => setCargando(false));
 
     }, []);
 
+    function set(campo, valor) {
+
+        setFormulario(anterior => ({
+            ...anterior,
+            [campo]: valor
+        }));
+
+        setError("");
+        setMensaje("");
+    }
+
+    function nombreRol(rol) {
+
+        const roles = {
+            ADMIN: "Administrador",
+            RECEPCION: "Recepcionista",
+            LIMPIEZA: "Personal de limpieza",
+            CLIENTE: "Cliente"
+        };
+
+        return roles[rol] || rol;
+    }
+
+    const esCliente = datos?.rol === "CLIENTE";
+
+    const perfilIncompleto = esCliente && (
+        !datos.apellido ||
+        !datos.rut ||
+        !datos.telefono
+    );
+
     async function guardar(event) {
 
         event.preventDefault();
 
+        if (guardando) {
+            return;
+        }
+
         setError("");
         setMensaje("");
 
-        if (nombre.trim().length < 2) {
-
-            setError("Debes ingresar un nombre válido.");
-
+        if (formulario.nombre.trim().length < 2) {
+            setError("Ingresa un nombre válido.");
             return;
+        }
+
+        if (esCliente) {
+
+            if (formulario.apellido.trim().length < 2) {
+                setError("Ingresa un apellido válido.");
+                return;
+            }
+
+            if (!rutValido(formulario.rut)) {
+                setError("Ingresa un RUT válido.");
+                return;
+            }
+
+            if (!telefonoValido(formulario.telefono)) {
+                setError("El teléfono debe tener 9 dígitos.");
+                return;
+            }
         }
 
         if (cambiarPassword) {
 
-            if (!passwordActual) {
-
+            if (!formulario.passwordActual) {
                 setError("Ingresa tu contraseña actual.");
-
                 return;
             }
 
-            if (passwordNueva.length < 8) {
-
-                setError("La nueva contraseña debe tener al menos 8 caracteres.");
-
+            if (
+                formulario.passwordNueva.length < 8 ||
+                new TextEncoder().encode(
+                    formulario.passwordNueva
+                ).length > 72
+            ) {
+                setError("La nueva contraseña no es válida.");
                 return;
             }
 
-            if (passwordNueva !== confirmacion) {
-
+            if (
+                formulario.passwordNueva !==
+                formulario.confirmacion
+            ) {
                 setError("Las contraseñas no coinciden.");
-
                 return;
             }
+        }
+
+        const solicitud = {
+            nombre: formulario.nombre.trim(),
+
+            passwordActual: cambiarPassword
+                ? formulario.passwordActual
+                : "",
+
+            passwordNueva: cambiarPassword
+                ? formulario.passwordNueva
+                : ""
+        };
+
+        if (esCliente) {
+
+            solicitud.apellido = formulario.apellido.trim();
+
+            solicitud.rut = normalizarRut(formulario.rut);
+
+            solicitud.telefono =
+                formulario.telefono.replace(/\s/g, "");
         }
 
         setGuardando(true);
 
         try {
 
-            const resultado = await actualizarPerfil({
+            const resultado = await actualizarPerfil(solicitud);
 
-                nombre: nombre.trim(),
+            if (solicitud.passwordNueva) {
+                return;
+            }
 
-                passwordActual: cambiarPassword
-                    ? passwordActual
-                    : "",
+            cargarDatos(resultado);
 
-                passwordNueva: cambiarPassword
-                    ? passwordNueva
-                    : ""
-            });
-
-            setDatos(resultado);
-            setNombre(resultado.nombre);
-
-            setPasswordActual("");
-            setPasswordNueva("");
-            setConfirmacion("");
             setCambiarPassword(false);
 
             onPerfilActualizado?.(resultado);
@@ -104,27 +188,21 @@ export default function Page14({ onPerfilActualizado }) {
         } finally {
 
             setGuardando(false);
+
         }
-    }
-
-    function nombreRol(rol) {
-
-        const roles = {
-
-            ADMIN: "Administrador",
-            RECEPCION: "Recepcionista",
-            LIMPIEZA: "Personal de limpieza",
-            CLIENTE: "Cliente"
-        };
-
-        return roles[rol] || rol;
     }
 
     if (cargando) {
 
         return (
-            <main className="container py-5">
-                Cargando perfil...
+            <main className="container py-5 text-center">
+
+                <div className="spinner-border text-primary"></div>
+
+                <p className="mt-3">
+                    Cargando perfil...
+                </p>
+
             </main>
         );
     }
@@ -138,7 +216,7 @@ export default function Page14({ onPerfilActualizado }) {
                     {error || "No fue posible cargar el perfil."}
                 </div>
 
-                <a href="/" className="btn btn-secondary">
+                <a href="/" className="btn btn-primary">
                     Volver al inicio
                 </a>
 
@@ -146,204 +224,301 @@ export default function Page14({ onPerfilActualizado }) {
         );
     }
 
+    const campos = [
+        ["nombre", esCliente ? "Nombre" : "Nombre completo",
+            "text", esCliente ? "given-name" : "name", 100]
+    ];
+
+    if (esCliente) {
+
+        campos.push(
+            ["apellido", "Apellido", "text", "family-name", 100],
+            ["rut", "RUT", "text", "off", 12],
+            ["telefono", "Teléfono", "tel", "tel-national", 12]
+        );
+    }
+
     return (
-        <main className="container py-5">
+        <main>
 
-            <h1 className="mb-4" style={{ color: "#0b2d48" }}>
-                Mi cuenta
-            </h1>
+            <section className="perfil-banner">
 
-            <div className="row g-4">
+                <h1>Mi cuenta</h1>
 
-                <div className="col-md-4">
+                <p>
+                    Administra tu información personal
+                    y la seguridad de tu cuenta.
+                </p>
 
-                    <div className="card shadow-sm">
+            </section>
 
-                        <div className="card-body text-center">
+            <div className="container perfil-contenido">
 
-                            <i
-                                className="bi bi-person-circle"
-                                style={{ fontSize: "70px", color: "#0b2d48" }}
-                            ></i>
+                <div className="row g-4">
 
-                            <h4 className="mt-3">
+                    <div className="col-lg-4">
+
+                        <aside className="perfil-identidad">
+
+                            <i className="bi bi-person-circle"></i>
+
+                            <h2>
                                 {datos.nombre}
-                            </h4>
+                                {datos.apellido
+                                    ? " " + datos.apellido
+                                    : ""}
+                            </h2>
 
-                            <p className="text-muted">
-                                {datos.email}
-                            </p>
+                            <p>{datos.email}</p>
 
-                            <span className="badge bg-primary">
+                            <span className="perfil-rol">
                                 {nombreRol(datos.rol)}
                             </span>
 
-                            {datos.rol === "CLIENTE" && (
+                            {esCliente && (
 
-                                <a
-                                    href="/mis-reservas"
-                                    className="btn btn-outline-primary w-100 mt-4"
-                                >
-                                    Mis reservas
-                                </a>
+                                <>
+
+                                    <hr />
+
+                                    <a
+                                        href="/mis-reservas"
+                                        className="btn btn-outline-light w-100 mb-3"
+                                    >
+
+                                        <i className="bi bi-calendar-check me-2"></i>
+
+                                        Mis reservas
+
+                                    </a>
+
+                                    <a
+                                        href="/rf01-disponibilidad"
+                                        className="btn btn-dorado w-100"
+                                    >
+
+                                        <i className="bi bi-calendar-plus me-2"></i>
+
+                                        Nueva reserva
+
+                                    </a>
+
+                                </>
+
                             )}
 
-                        </div>
+                        </aside>
 
                     </div>
 
-                </div>
+                    <div className="col-lg-8">
 
-                <div className="col-md-8">
+                        {perfilIncompleto && (
 
-                    <div className="card shadow-sm">
+                            <div className="alert alert-warning">
 
-                        <div className="card-body p-4">
+                                <i className="bi bi-info-circle me-2"></i>
 
-                            <h3>Datos personales</h3>
+                                Completa tus datos personales para
+                                agilizar tus próximas reservas.
 
-                            <form onSubmit={guardar}>
+                            </div>
 
-                                <label
-                                    htmlFor="perfilNombre"
-                                    className="form-label"
-                                >
-                                    Nombre completo
-                                </label>
+                        )}
 
-                                <input
-                                    id="perfilNombre"
-                                    className="form-control mb-3"
-                                    type="text"
-                                    value={nombre}
-                                    onChange={e => setNombre(e.target.value)}
-                                    autoComplete="name"
-                                    minLength={2}
-                                    maxLength={100}
-                                    required
-                                />
+                        <form onSubmit={guardar}>
 
-                                <label
-                                    htmlFor="perfilEmail"
-                                    className="form-label"
-                                >
-                                    Correo electrónico
-                                </label>
+                            <fieldset disabled={guardando}>
 
-                                <input
-                                    id="perfilEmail"
-                                    className="form-control mb-3 bg-body-secondary"
-                                    type="email"
-                                    value={datos.email}
-                                    disabled
-                                />
-                                
-                                <label
-                                    htmlFor="perfilRol"
-                                    className="form-label"
-                                >
-                                    Tipo de cuenta
-                                </label>
+                                <section className="perfil-panel">
 
-                                <input
-                                    id="perfilRol"
-                                    className="form-control mb-3 bg-body-secondary"
-                                    value={nombreRol(datos.rol)}
-                                    disabled
-                                />
+                                    <h2>
 
-                                <hr />
+                                        <i className="bi bi-person me-2"></i>
 
-                                <div className="form-check mb-3">
+                                        Datos personales
 
-                                    <input
-                                        id="cambiarPassword"
-                                        className="form-check-input"
-                                        type="checkbox"
-                                        checked={cambiarPassword}
-                                        onChange={e =>
-                                            setCambiarPassword(e.target.checked)
-                                        }
-                                    />
+                                    </h2>
 
-                                    <label
-                                        htmlFor="cambiarPassword"
-                                        className="form-check-label"
-                                    >
-                                        Cambiar contraseña
-                                    </label>
+                                    <p className="text-muted">
+                                        Mantén actualizada tu información.
+                                    </p>
 
-                                </div>
+                                    <div className="row g-3">
 
-                                {cambiarPassword && (
+                                        {campos.map(
+                                            ([campo, titulo, tipo, autocomplete, maximo]) => (
 
-                                    <>
+                                                <div
+                                                    className="col-md-6"
+                                                    key={campo}
+                                                >
 
-                                        <label
-                                            htmlFor="passwordActual"
-                                            className="form-label"
-                                        >
-                                            Contraseña actual
-                                        </label>
+                                                    <label
+                                                        htmlFor={"perfil-" + campo}
+                                                        className="form-label"
+                                                    >
+                                                        {titulo}
+                                                    </label>
 
-                                        <input
-                                            id="passwordActual"
-                                            className="form-control mb-3"
-                                            type="password"
-                                            value={passwordActual}
-                                            onChange={e =>
-                                                setPasswordActual(e.target.value)
-                                            }
-                                            autoComplete="current-password"
-                                            required
-                                        />
+                                                    <input
+                                                        id={"perfil-" + campo}
+                                                        className="form-control"
+                                                        type={tipo}
+                                                        value={formulario[campo]}
+                                                        onChange={e =>
+                                                            set(campo, e.target.value)
+                                                        }
+                                                        autoComplete={autocomplete}
+                                                        maxLength={maximo}
+                                                        required
+                                                    />
 
-                                        <label
-                                            htmlFor="passwordNueva"
-                                            className="form-label"
-                                        >
-                                            Nueva contraseña
-                                        </label>
+                                                    {campo === "rut" && (
+                                                        <div className="form-text">
+                                                            Ejemplo: 12345678-5
+                                                        </div>
+                                                    )}
 
-                                        <input
-                                            id="passwordNueva"
-                                            className="form-control mb-3"
-                                            type="password"
-                                            value={passwordNueva}
-                                            onChange={e =>
-                                                setPasswordNueva(e.target.value)
-                                            }
-                                            autoComplete="new-password"
-                                            minLength={8}
-                                            required
-                                        />
+                                                    {campo === "telefono" && (
+                                                        <div className="form-text">
+                                                            Ingresa 9 dígitos.
+                                                        </div>
+                                                    )}
 
-                                        <label
-                                            htmlFor="confirmarPassword"
-                                            className="form-label"
-                                        >
-                                            Confirmar nueva contraseña
-                                        </label>
+                                                </div>
 
-                                        <input
-                                            id="confirmarPassword"
-                                            className="form-control mb-3"
-                                            type="password"
-                                            value={confirmacion}
-                                            onChange={e =>
-                                                setConfirmacion(e.target.value)
-                                            }
-                                            autoComplete="new-password"
-                                            required
-                                        />
+                                            )
+                                        )}
 
-                                        <div className="alert alert-info">
-                                            Al cambiar tu contraseña deberás
-                                            iniciar sesión nuevamente.
+                                        <div className="col-md-6">
+
+                                            <label
+                                                htmlFor="perfilEmail"
+                                                className="form-label"
+                                            >
+                                                Correo electrónico
+                                            </label>
+
+                                            <input
+                                                id="perfilEmail"
+                                                className="form-control bg-body-secondary"
+                                                type="email"
+                                                value={datos.email}
+                                                disabled
+                                            />
+
                                         </div>
 
-                                    </>
-                                )}
+                                        <div className="col-md-6">
+
+                                            <label
+                                                htmlFor="perfilRol"
+                                                className="form-label"
+                                            >
+                                                Tipo de cuenta
+                                            </label>
+
+                                            <input
+                                                id="perfilRol"
+                                                className="form-control bg-body-secondary"
+                                                value={nombreRol(datos.rol)}
+                                                disabled
+                                            />
+
+                                        </div>
+
+                                    </div>
+
+                                </section>
+
+                                <section className="perfil-panel">
+
+                                    <h2>
+
+                                        <i className="bi bi-shield-lock me-2"></i>
+
+                                        Seguridad
+
+                                    </h2>
+
+                                    <p className="text-muted">
+                                        Protege el acceso a tu cuenta.
+                                    </p>
+
+                                    <div className="form-check">
+
+                                        <input
+                                            id="cambiarPassword"
+                                            className="form-check-input"
+                                            type="checkbox"
+                                            checked={cambiarPassword}
+                                            onChange={e =>
+                                                setCambiarPassword(
+                                                    e.target.checked
+                                                )
+                                            }
+                                        />
+
+                                        <label
+                                            htmlFor="cambiarPassword"
+                                            className="form-check-label"
+                                        >
+                                            Cambiar contraseña
+                                        </label>
+
+                                    </div>
+
+                                    {cambiarPassword && (
+
+                                        <div className="mt-4">
+
+                                            {[
+                                                ["passwordActual", "Contraseña actual", "current-password"],
+                                                ["passwordNueva", "Nueva contraseña", "new-password"],
+                                                ["confirmacion", "Confirmar nueva contraseña", "new-password"]
+                                            ].map(([campo, titulo, autocomplete]) => (
+
+                                                <div
+                                                    className="mb-3"
+                                                    key={campo}
+                                                >
+
+                                                    <label
+                                                        htmlFor={"perfil-" + campo}
+                                                        className="form-label"
+                                                    >
+                                                        {titulo}
+                                                    </label>
+
+                                                    <input
+                                                        id={"perfil-" + campo}
+                                                        className="form-control"
+                                                        type="password"
+                                                        value={formulario[campo]}
+                                                        onChange={e =>
+                                                            set(campo, e.target.value)
+                                                        }
+                                                        autoComplete={autocomplete}
+                                                        required
+                                                    />
+
+                                                </div>
+
+                                            ))}
+
+                                            <div className="alert alert-info">
+
+                                                Al cambiar tu contraseña
+                                                deberás iniciar sesión nuevamente.
+
+                                            </div>
+
+                                        </div>
+
+                                    )}
+
+                                </section>
 
                                 {error && (
 
@@ -353,6 +528,7 @@ export default function Page14({ onPerfilActualizado }) {
                                     >
                                         {error}
                                     </div>
+
                                 )}
 
                                 {mensaje && (
@@ -363,21 +539,26 @@ export default function Page14({ onPerfilActualizado }) {
                                     >
                                         {mensaje}
                                     </div>
+
                                 )}
 
                                 <button
                                     type="submit"
-                                    className="btn btn-primary"
+                                    className="btn btn-dorado"
                                     disabled={guardando}
                                 >
+
+                                    <i className="bi bi-check-circle me-2"></i>
+
                                     {guardando
                                         ? "Guardando..."
                                         : "Guardar cambios"}
+
                                 </button>
 
-                            </form>
+                            </fieldset>
 
-                        </div>
+                        </form>
 
                     </div>
 

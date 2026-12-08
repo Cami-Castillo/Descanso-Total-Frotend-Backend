@@ -22,7 +22,10 @@ export default function Navbar({ user }) {
     }
 
     return (
-        <nav className="navbar navbar-expand-xl bg-light border-bottom">
+        <nav
+            className="navbar navbar-expand-xl hotel-navbar"
+            data-bs-theme="dark"
+        >
 
             <div className="container-fluid px-3">
 
@@ -31,11 +34,11 @@ export default function Navbar({ user }) {
                     href="/"
                     onClick={cerrarMenus}
                 >
-                    <img
-                        src="/images/logo.png"
-                        alt="Hotel Descanso Total"
-                        style={{ width: "160px", height: "auto" }}
-                    />
+                <img
+                    src="/images/logo-dt.svg"
+                    alt="Hotel Descanso Total"
+                    width="250"
+                />
                 </a>
 
                 <button
@@ -95,7 +98,7 @@ export default function Navbar({ user }) {
 
                             <li className="nav-item">
                                 <a
-                                    className="nav-link"
+                                    className="nav-link hotel-cuenta"
                                     href="/login"
                                     onClick={cerrarMenus}
                                 >
@@ -110,7 +113,7 @@ export default function Navbar({ user }) {
 
                                 <button
                                     type="button"
-                                    className="nav-link dropdown-toggle"
+                                    className="nav-link dropdown-toggle hotel-cuenta"
                                     aria-expanded={cuentaAbierta}
                                     aria-controls="menuCuenta"
                                     onClick={() =>
@@ -121,8 +124,9 @@ export default function Navbar({ user }) {
                                     Mi cuenta
                                 </button>
 
-                                <ul
+                               <ul
                                     id="menuCuenta"
+                                    data-bs-theme="light"
                                     className={
                                         "dropdown-menu dropdown-menu-end" +
                                         (cuentaAbierta ? " show" : "")

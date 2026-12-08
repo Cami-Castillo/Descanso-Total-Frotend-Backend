@@ -1,65 +1,277 @@
-/*NAVBAR*/
-
-:root {
-    --dt-navy: #0b2d48;
-    --dt-gold: #bd902f;
+.hotel-habitaciones {
+    background-color: #F8F5F0;
 }
 
-.barra-personalizada {
-    background-color: white;
-    padding: 10px 15px;
+.habitaciones-banner {
     position: relative;
-    z-index: 1000;
-}
-
-.logo {
-    display: block;
-    width: 230px;
-    max-width: 100%;
-    height: auto;
-}
-
-.nav-link {
-    color: var(--dt-navy);
-    font-size: 18px;
-}
-
-.nav-link:hover {
-    color: var(--dt-gold);
-}
-
-.nav-link.active {
-    color: var(--dt-gold) !important;
-}
-
-.dropdown-menu {
-    position: absolute !important;
-    z-index: 2000;
-    background-color: white;
-    border: 1px solid #ddd;
-}
-
-.dropdown-item {
-    color: var(--dt-navy);
-}
-
-.dropdown-item:hover {
-    color: var(--dt-gold);
-    background-color: #f8f9fa;
-}
-
-.portal-privado {
-    border: 1px solid var(--dt-navy);
-    border-radius: 6px;
-    padding: 9px 14px;
-    color: var(--dt-navy);
-    background-color: white;
+    min-height: 320px;
     display: flex;
     align-items: center;
-    gap: 7px;
+    overflow: hidden;
 }
 
-.portal-privado:hover {
-    background-color: var(--dt-navy);
-    color: white;
+.habitaciones-banner > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.habitaciones-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 43, 76, 0.72);
+}
+
+.habitaciones-banner-texto {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 45px 20px 75px;
+}
+
+.habitaciones-banner-texto > span {
+    color: #E5C581;
+    letter-spacing: 3px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.habitaciones-banner-texto h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    color: #FFFFFF;
+    font-weight: 500;
+    margin: 18px 0;
+}
+
+.habitaciones-banner-texto p {
+    color: #FFFFFF;
+    font-size: 17px;
+    margin-bottom: 0;
+}
+
+.habitaciones-contenido {
+    position: relative;
+    padding-bottom: 65px;
+}
+
+.habitaciones-buscador {
+    position: relative;
+    z-index: 3;
+    margin-top: -45px;
+    padding: 32px;
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-top: 3px solid #D4A64E;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(8, 43, 76, 0.09);
+}
+
+.habitaciones-buscador h2,
+.habitaciones-bienvenida h2,
+.habitaciones-resultados h2 {
+    font-family: Georgia, serif;
+    font-size: 30px;
+    font-weight: 500;
+    color: #082B4C;
+}
+
+.habitaciones-buscador p {
+    color: #687582;
+    margin-bottom: 24px;
+}
+
+.habitaciones-buscador .form-label i {
+    color: #96702F;
+}
+
+.habitaciones-buscador .form-control,
+.habitaciones-buscador .form-select {
+    min-height: 48px;
+}
+
+.habitaciones-buscador .btn-dorado {
+    min-height: 48px;
+    padding: 12px 14px;
+    border-radius: 30px;
+    color: #FFFFFF;
+    font-size: 14px;
+}
+
+.habitaciones-bienvenida {
+    padding-top: 65px;
+    text-align: center;
+}
+
+.habitaciones-bienvenida > span {
+    color: #96702F;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 3px;
+}
+
+.habitaciones-bienvenida h2 {
+    margin: 15px 0;
+}
+
+.habitaciones-bienvenida p {
+    color: #687582;
+    max-width: 650px;
+    margin: auto;
+}
+
+.habitaciones-beneficio {
+    padding: 30px;
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 10px;
+}
+
+.habitaciones-beneficio i {
+    font-size: 35px;
+    color: #96702F;
+}
+
+.habitaciones-beneficio h3 {
+    font-family: Georgia, serif;
+    font-size: 23px;
+    margin-top: 15px;
+    margin-bottom: 0;
+}
+
+.habitaciones-resultados {
+    padding-top: 45px;
+}
+
+.habitaciones-resultados > p {
+    color: #687582;
+    margin-bottom: 22px;
+}
+
+.habitacion-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(8, 43, 76, 0.06);
+    transition: transform 0.2s ease;
+}
+
+.habitacion-card:hover {
+    transform: translateY(-4px);
+}
+
+.habitacion-card > img {
+    width: 100%;
+    height: 235px;
+    object-fit: cover;
+}
+
+.habitacion-card-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.habitacion-disponible {
+    color: #287345;
+    background-color: #EAF5ED;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 20px;
+    padding: 6px 12px;
+    align-self: flex-start;
+}
+
+.habitacion-card h3 {
+    font-family: Georgia, serif;
+    font-size: 27px;
+    color: #082B4C;
+    font-weight: 500;
+    margin: 16px 0 12px;
+}
+
+.habitacion-card p {
+    color: #687582;
+    font-size: 14px;
+}
+
+.habitacion-capacidad {
+    color: #46515D;
+    font-size: 14px;
+    margin-top: auto;
+}
+
+.habitacion-capacidad i {
+    color: #96702F;
+}
+
+.habitacion-card hr {
+    border-color: #D4A64E;
+}
+
+.habitacion-precio strong {
+    font-size: 27px;
+    color: #082B4C;
+}
+
+.habitacion-precio span {
+    color: #687582;
+    font-size: 14px;
+}
+
+.habitacion-total {
+    margin-top: 8px;
+    margin-bottom: 22px;
+}
+
+.habitacion-card .btn-dorado {
+    border-radius: 30px;
+    color: #FFFFFF;
+    font-size: 14px;
+    padding: 12px 18px;
+}
+
+@media (max-width: 767.98px) {
+
+    .habitaciones-banner {
+        min-height: 280px;
+    }
+
+    .habitaciones-buscador {
+        padding: 24px;
+        margin-top: -30px;
+    }
+
+    .habitaciones-bienvenida {
+        padding-top: 40px;
+    }
+
+    .habitaciones-contenido {
+        padding-bottom: 40px;
+    }
+
+    .habitacion-card > img {
+        height: 220px;
+    }
+
+}
+
+@media (max-width: 575.98px) {
+
+    .habitaciones-buscador {
+        padding: 20px;
+    }
+
+    .habitaciones-buscador h2,
+    .habitaciones-resultados h2 {
+        font-size: 25px;
+    }
+
 }

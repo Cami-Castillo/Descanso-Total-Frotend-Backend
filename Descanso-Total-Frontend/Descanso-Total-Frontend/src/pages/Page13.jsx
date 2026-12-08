@@ -1,42 +1,82 @@
 import React, { useState } from "react";
 import { registro } from "../services/api";
+import {
+    normalizarRut,
+    rutValido,
+    telefonoValido
+} from "../utils/validaciones";
 
 export default function Page13() {
 
-    const [nombre, setNombre] = useState("");
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [confirmacion, setConfirmacion] = useState("");
-    const [mostrar, setMostrar] = useState(false);
+    const [datos, setDatos] = useState({
+        nombre: "",
+        apellido: "",
+        rut: "",
+        telefono: "",
+        email: "",
+        password: "",
+        confirmacion: ""
+    });
 
+    const [mostrar, setMostrar] = useState(false);
     const [error, setError] = useState("");
     const [exito, setExito] = useState(false);
     const [cargando, setCargando] = useState(false);
+
+    function set(campo, valor) {
+
+        setDatos(anterior => ({
+            ...anterior,
+            [campo]: valor
+        }));
+
+        setError("");
+    }
 
     async function registrar(event) {
 
         event.preventDefault();
 
+        if (cargando || exito) {
+            return;
+        }
+
         setError("");
 
-        if (nombre.trim().length < 2) {
-
-            setError("Debes ingresar tu nombre.");
-
+        if (
+            datos.nombre.trim().length < 2 ||
+            datos.apellido.trim().length < 2
+        ) {
+            setError("Ingresa tu nombre y apellido.");
             return;
         }
 
-        if (password.length < 8) {
-
-            setError("La contraseña debe tener al menos 8 caracteres.");
-
+        if (!rutValido(datos.rut)) {
+            setError("Ingresa un RUT válido.");
             return;
         }
 
-        if (password !== confirmacion) {
+        if (!telefonoValido(datos.telefono)) {
+            setError("El teléfono debe tener 9 dígitos.");
+            return;
+        }
 
+        if (datos.password.length < 8) {
+            setError(
+                "La contraseña debe tener al menos 8 caracteres."
+            );
+            return;
+        }
+
+        if (
+            new TextEncoder().encode(datos.password).length > 72
+        ) {
+            setError("La contraseña es demasiado larga.");
+            return;
+        }
+
+        if (datos.password !== datos.confirmacion) {
             setError("Las contraseñas no coinciden.");
-
             return;
         }
 
@@ -45,13 +85,20 @@ export default function Page13() {
         try {
 
             await registro(
-                nombre.trim(),
-                email.trim(),
-                password
+                datos.nombre.trim(),
+                datos.email.trim(),
+                datos.password,
+                datos.apellido.trim(),
+                normalizarRut(datos.rut),
+                datos.telefono.replace(/\s/g, "")
             );
 
-            setPassword("");
-            setConfirmacion("");
+            setDatos(anterior => ({
+                ...anterior,
+                password: "",
+                confirmacion: ""
+            }));
+
             setExito(true);
 
         } catch (e) {
@@ -65,178 +112,274 @@ export default function Page13() {
     }
 
     return (
-        <main className="container py-5">
+        <main className="hotel-acceso">
 
-            <div
-                className="card shadow-sm mx-auto"
-                style={{ maxWidth: 500 }}
-            >
+            <div className="container">
 
-                <div className="card-body p-4">
+                <div className="row g-0 acceso-panel">
 
-                    <h1 style={{ color: "#0b2d48" }}>
-                        Crear cuenta
-                    </h1>
+                    <div className="col-lg-5">
 
-                    <p className="text-muted">
-                        Regístrate en Hotel Descanso Total.
-                    </p>
+                        <section className="acceso-imagen">
 
-                    {exito ? (
+                            <div className="acceso-imagen-contenido">
 
-                        <>
-
-                            <div className="alert alert-success">
-
-                                <h5>¡Cuenta creada correctamente!</h5>
-
-                                Ya puedes iniciar sesión y realizar tus reservas.
-
-                            </div>
-
-                            <a
-                                href="/login"
-                                className="btn btn-primary w-100"
-                            >
-                                Iniciar sesión
-                            </a>
-
-                        </>
-
-                    ) : (
-
-                        <form onSubmit={registrar}>
-
-                            <label
-                                htmlFor="registroNombre"
-                                className="form-label"
-                            >
-                                Nombre completo
-                            </label>
-
-                            <input
-                                id="registroNombre"
-                                className="form-control mb-3"
-                                type="text"
-                                value={nombre}
-                                onChange={e => setNombre(e.target.value)}
-                                autoComplete="name"
-                                minLength={2}
-                                maxLength={100}
-                                required
-                            />
-
-                            <label
-                                htmlFor="registroEmail"
-                                className="form-label"
-                            >
-                                Correo electrónico
-                            </label>
-
-                            <input
-                                id="registroEmail"
-                                className="form-control mb-3"
-                                type="email"
-                                value={email}
-                                onChange={e => setEmail(e.target.value)}
-                                autoComplete="email"
-                                required
-                            />
-
-                            <label
-                                htmlFor="registroPassword"
-                                className="form-label"
-                            >
-                                Contraseña
-                            </label>
-
-                            <div className="input-group mb-2">
-
-                                <input
-                                    id="registroPassword"
-                                    className="form-control"
-                                    type={mostrar ? "text" : "password"}
-                                    value={password}
-                                    onChange={e => setPassword(e.target.value)}
-                                    autoComplete="new-password"
-                                    minLength={8}
-                                    required
+                                <img
+                                    src="/images/logo-dt.svg"
+                                    alt="Hotel Descanso Total"
+                                    width="300"
                                 />
 
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-secondary"
-                                    aria-label={
-                                        mostrar
-                                            ? "Ocultar contraseña"
-                                            : "Mostrar contraseña"
-                                    }
-                                    onClick={() => setMostrar(!mostrar)}
-                                >
-                                    <i className={
-                                        mostrar
-                                            ? "bi bi-eye-slash"
-                                            : "bi bi-eye"
-                                    }></i>
-                                </button>
+                                <h2>Tu próxima experiencia comienza aquí</h2>
+
+                                <p>
+                                    Crea tu cuenta, administra tus
+                                    reservas y disfruta tu estadía.
+                                </p>
 
                             </div>
 
-                            <div className="form-text mb-3">
-                                Utiliza al menos 8 caracteres y una contraseña segura.
-                            </div>
+                        </section>
 
-                            <label
-                                htmlFor="registroConfirmacion"
-                                className="form-label"
-                            >
-                                Confirmar contraseña
-                            </label>
+                    </div>
 
-                            <input
-                                id="registroConfirmacion"
-                                className="form-control mb-3"
-                                type={mostrar ? "text" : "password"}
-                                value={confirmacion}
-                                onChange={e => setConfirmacion(e.target.value)}
-                                autoComplete="new-password"
-                                required
-                            />
+                    <div className="col-lg-7">
 
-                            {error && (
-                                <div
-                                    className="alert alert-danger"
-                                    role="alert"
-                                >
-                                    {error}
-                                </div>
-                            )}
+                        <div className="acceso-formulario">
 
-                            <button
-                                type="submit"
-                                className="btn btn-primary w-100"
-                                disabled={cargando}
-                            >
-                                {cargando
-                                    ? "Creando cuenta..."
-                                    : "Registrarme"}
-                            </button>
+                            <span className="acceso-etiqueta">
+                                ÚNETE A NUESTRA EXPERIENCIA
+                            </span>
 
-                            <hr />
+                            <h1>Crear cuenta</h1>
 
-                            <p className="text-center">
-                                ¿Ya tienes una cuenta?
+                            <p className="text-muted mb-4">
+                                Registra tus datos para simplificar
+                                tus próximas reservas.
                             </p>
 
-                            <a
-                                href="/login"
-                                className="btn btn-outline-primary w-100"
-                            >
-                                Iniciar sesión
-                            </a>
+                            {exito ? (
 
-                        </form>
-                    )}
+                                <>
+
+                                    <div
+                                        className="alert alert-success"
+                                        role="status"
+                                    >
+
+                                        <h4>
+                                            <i className="bi bi-check-circle me-2"></i>
+                                            ¡Cuenta creada correctamente!
+                                        </h4>
+
+                                        Ya puedes iniciar sesión
+                                        y realizar tus reservas.
+
+                                    </div>
+
+                                    <a
+                                        href="/login"
+                                        className="btn btn-dorado w-100"
+                                    >
+                                        Iniciar sesión
+                                    </a>
+
+                                </>
+
+                            ) : (
+
+                                <form onSubmit={registrar}>
+
+                                    <fieldset disabled={cargando}>
+
+                                        <div className="row g-3">
+
+                                            {[
+                                                ["nombre", "Nombre", "text", "given-name", 100],
+                                                ["apellido", "Apellido", "text", "family-name", 100],
+                                                ["rut", "RUT", "text", "off", 12],
+                                                ["telefono", "Teléfono", "tel", "tel-national", 12],
+                                                ["email", "Correo electrónico", "email", "email", 254]
+                                            ].map(([campo, titulo, tipo, autocomplete, maximo]) => (
+
+                                                <div
+                                                    className={campo === "email"
+                                                        ? "col-12"
+                                                        : "col-md-6"}
+                                                    key={campo}
+                                                >
+
+                                                    <label
+                                                        htmlFor={"registro-" + campo}
+                                                        className="form-label"
+                                                    >
+                                                        {titulo}
+                                                    </label>
+
+                                                    <input
+                                                        id={"registro-" + campo}
+                                                        className="form-control"
+                                                        type={tipo}
+                                                        value={datos[campo]}
+                                                        onChange={e =>
+                                                            set(campo, e.target.value)
+                                                        }
+                                                        autoComplete={autocomplete}
+                                                        maxLength={maximo}
+                                                        required
+                                                    />
+
+                                                    {campo === "rut" && (
+
+                                                        <div className="form-text">
+                                                            Ejemplo: 12345678-5
+                                                        </div>
+
+                                                    )}
+
+                                                    {campo === "telefono" && (
+
+                                                        <div className="form-text">
+                                                            Ingresa 9 dígitos.
+                                                        </div>
+
+                                                    )}
+
+                                                </div>
+
+                                            ))}
+
+                                            <div className="col-md-6">
+
+                                                <label
+                                                    htmlFor="registroPassword"
+                                                    className="form-label"
+                                                >
+                                                    Contraseña
+                                                </label>
+
+                                                <div className="input-group">
+
+                                                    <input
+                                                        id="registroPassword"
+                                                        className="form-control"
+                                                        type={mostrar
+                                                            ? "text"
+                                                            : "password"}
+                                                        value={datos.password}
+                                                        onChange={e =>
+                                                            set("password", e.target.value)
+                                                        }
+                                                        autoComplete="new-password"
+                                                        minLength={8}
+                                                        required
+                                                    />
+
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-outline-secondary"
+                                                        aria-label={mostrar
+                                                            ? "Ocultar contraseña"
+                                                            : "Mostrar contraseña"}
+                                                        onClick={() =>
+                                                            setMostrar(!mostrar)
+                                                        }
+                                                    >
+
+                                                        <i className={mostrar
+                                                            ? "bi bi-eye-slash"
+                                                            : "bi bi-eye"}>
+                                                        </i>
+
+                                                    </button>
+
+                                                </div>
+
+                                            </div>
+
+                                            <div className="col-md-6">
+
+                                                <label
+                                                    htmlFor="registroConfirmacion"
+                                                    className="form-label"
+                                                >
+                                                    Confirmar contraseña
+                                                </label>
+
+                                                <input
+                                                    id="registroConfirmacion"
+                                                    className="form-control"
+                                                    type={mostrar
+                                                        ? "text"
+                                                        : "password"}
+                                                    value={datos.confirmacion}
+                                                    onChange={e =>
+                                                        set("confirmacion", e.target.value)
+                                                    }
+                                                    autoComplete="new-password"
+                                                    required
+                                                />
+
+                                            </div>
+
+                                            <div className="col-12">
+
+                                                <div className="form-text">
+                                                    Utiliza al menos 8 caracteres
+                                                    en tu contraseña.
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+                                        {error && (
+
+                                            <div
+                                                className="alert alert-danger mt-3"
+                                                role="alert"
+                                            >
+                                                {error}
+                                            </div>
+
+                                        )}
+
+                                        <button
+                                            type="submit"
+                                            className="btn btn-dorado w-100 mt-4"
+                                            disabled={cargando}
+                                        >
+
+                                            <i className="bi bi-person-plus me-2"></i>
+
+                                            {cargando
+                                                ? "Creando cuenta..."
+                                                : "Crear mi cuenta"}
+
+                                        </button>
+
+                                    </fieldset>
+
+                                    <hr />
+
+                                    <p className="text-center">
+                                        ¿Ya tienes una cuenta?
+                                    </p>
+
+                                    <a
+                                        href="/login"
+                                        className="btn btn-outline-primary w-100"
+                                    >
+                                        Iniciar sesión
+                                    </a>
+
+                                </form>
+
+                            )}
+
+                        </div>
+
+                    </div>
 
                 </div>
 

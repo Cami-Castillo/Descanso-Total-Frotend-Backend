@@ -232,10 +232,9 @@ export default function Page5({ user }) {
         reserva &&
         pagos &&
         pagos.saldo > 0 &&
-        ["Solicitada", "Confirmada", "Check-in"].includes(
+        ["Confirmada", "Check-in"].includes(
             reserva.estado
         );
-
     const puedeCancelar =
         reserva &&
         ["Solicitada", "Confirmada"].includes(

@@ -1,12 +1,25 @@
 import React, { useState, useEffect } from "react";
-import { api, disponibilidad } from "../services/api";
-import "../styles-reserva.css";
+import { api, disponibilidad, perfil } from "../services/api";
+
+import {
+    normalizarRut,
+    rutValido,
+    telefonoValido
+} from "../utils/validaciones";
+
+import {
+    agruparHabitaciones,
+    categoriaHabitacion,
+    imagenHabitacion
+} from "../utils/habitaciones";
 
 const moneda = numero =>
     "$" + Number(numero ?? 0).toLocaleString("es-CL");
 
-const hoy = () => {
+const fecha = valor =>
+    valor ? valor.split("-").reverse().join("-") : "";
 
+const hoy = () => {
     const d = new Date();
 
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -23,7 +36,6 @@ export default function Page4({ user }) {
         : [];
 
     const [datos, setDatos] = useState({
-
         nombre: nombres[0] || "",
         apellido: nombres.slice(1).join(" "),
         email: esCliente ? user.email : "",
@@ -37,15 +49,17 @@ export default function Page4({ user }) {
     });
 
     const [error, setError] = useState("");
+    const [errorDisponibilidad, setErrorDisponibilidad] = useState("");
     const [reserva, setReserva] = useState(null);
     const [enviando, setEnviando] = useState(false);
     const [buscando, setBuscando] = useState(false);
     const [opciones, setOpciones] = useState([]);
+    const [cargandoPerfil, setCargandoPerfil] = useState(esCliente);
+    const [errorPerfil, setErrorPerfil] = useState("");
 
     function set(campo, valor) {
 
         setDatos(anterior => ({
-
             ...anterior,
             [campo]: valor,
 
@@ -59,10 +73,72 @@ export default function Page4({ user }) {
 
     useEffect(() => {
 
+        if (!esCliente) {
+            setCargandoPerfil(false);
+            return;
+        }
+
+        let activo = true;
+
+        setCargandoPerfil(true);
+        setErrorPerfil("");
+
+        perfil()
+            .then(resultado => {
+
+                if (activo) {
+
+                    setDatos(anterior => ({
+                        ...anterior,
+                        nombre: resultado.nombre || "",
+                        apellido: resultado.apellido || "",
+                        email: resultado.email || "",
+                        rut: resultado.rut || "",
+                        telefono: resultado.telefono || ""
+                    }));
+                }
+            })
+            .catch(e => {
+
+                if (activo) {
+                    setErrorPerfil(
+                        "No se pudo cargar tu perfil: " + e.message
+                    );
+                }
+            })
+            .finally(() => {
+
+                if (activo) {
+                    setCargandoPerfil(false);
+                }
+            });
+
+        return () => {
+            activo = false;
+        };
+
+    }, [esCliente, user?.email]);
+
+    useEffect(() => {
+
+        const link = document.createElement("link");
+
+        link.rel = "stylesheet";
+        link.href = "/styles/RF02-Registrar reserva-estilos.css";
+
+        document.head.appendChild(link);
+
+        return () => link.remove();
+
+    }, []);
+
+    useEffect(() => {
+
         let activo = true;
 
         setOpciones([]);
         setBuscando(false);
+        setErrorDisponibilidad("");
 
         if (
             datos.entrada &&
@@ -84,26 +160,34 @@ export default function Page4({ user }) {
                     if (activo) {
 
                         setOpciones(habitaciones);
+
+                        setDatos(anterior => ({
+                            ...anterior,
+                            habitacion: habitaciones.some(
+                                h => h.clave === anterior.habitacion
+                            )
+                                ? anterior.habitacion
+                                : ""
+                        }));
                     }
                 })
                 .catch(e => {
 
                     if (activo) {
-
-                        setError(e.message);
+                        setErrorDisponibilidad(e.message);
                     }
+
                 })
                 .finally(() => {
 
                     if (activo) {
-
                         setBuscando(false);
                     }
+
                 });
         }
 
         return () => {
-
             activo = false;
         };
 
@@ -113,9 +197,21 @@ export default function Page4({ user }) {
         datos.huespedes
     ]);
 
+    const grupos = agruparHabitaciones(opciones);
+
     const hab = opciones.find(
         h => h.clave === datos.habitacion
     );
+
+    const grupoSeleccionado = grupos.find(
+        grupo => grupo.habitaciones.some(
+            h => h.clave === datos.habitacion
+        )
+    );
+
+    const categoria = hab
+        ? categoriaHabitacion(hab.nombre)
+        : "";
 
     const noches =
         datos.entrada &&
@@ -131,12 +227,29 @@ export default function Page4({ user }) {
 
             : 0;
 
+    function seleccionarCategoria(id) {
+
+        const grupo = grupos.find(g => g.id === id);
+
+        if (!grupo) {
+            set("habitacion", "");
+            return;
+        }
+
+        set("habitacion", grupo.habitaciones[0].clave);
+    }
+
     async function enviar(e) {
 
         e.preventDefault();
 
-        if (enviando || reserva || buscando) {
-
+        if (
+            enviando ||
+            reserva ||
+            buscando ||
+            cargandoPerfil ||
+            errorPerfil
+        ) {
             return;
         }
 
@@ -146,32 +259,24 @@ export default function Page4({ user }) {
             datos.nombre.trim().length < 2 ||
             datos.apellido.trim().length < 2
         ) {
-
             setError(
                 "Nombre y apellido deben tener al menos 2 caracteres."
             );
-
             return;
         }
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email.trim())) {
-
             setError("Ingresa un correo válido.");
-
             return;
         }
 
-        if (!/^\d{9}$/.test(datos.telefono.replace(/\s/g, ""))) {
-
+        if (!telefonoValido(datos.telefono)) {
             setError("El teléfono debe tener 9 dígitos.");
-
             return;
         }
 
-        if (!/^\d{7,8}-[0-9kK]$/.test(datos.rut.trim())) {
-
-            setError("Ingresa el RUT con formato 12345678-9.");
-
+        if (!rutValido(datos.rut)) {
+            setError("Ingresa un RUT válido.");
             return;
         }
 
@@ -181,9 +286,7 @@ export default function Page4({ user }) {
             datos.entrada < hoy() ||
             datos.salida <= datos.entrada
         ) {
-
             setError("Selecciona fechas válidas.");
-
             return;
         }
 
@@ -191,40 +294,31 @@ export default function Page4({ user }) {
             !Number.isInteger(Number(datos.huespedes)) ||
             Number(datos.huespedes) < 1
         ) {
-
             setError("Ingresa una cantidad válida de huéspedes.");
-
             return;
         }
 
         if (!hab) {
-
             setError("Selecciona una habitación disponible.");
-
             return;
         }
 
         if (Number(datos.huespedes) > hab.capacidad) {
-
             setError("La habitación no tiene capacidad suficiente.");
-
             return;
         }
 
         if (!datos.condiciones) {
-
             setError("Debes aceptar los términos y condiciones.");
-
             return;
         }
 
         const nueva = {
-
             nombre: datos.nombre.trim(),
             apellido: datos.apellido.trim(),
             email: datos.email.trim(),
             telefono: datos.telefono.replace(/\s/g, ""),
-            rut: datos.rut.trim(),
+            rut: normalizarRut(datos.rut),
             entrada: datos.entrada,
             salida: datos.salida,
             huespedes: Number(datos.huespedes),
@@ -252,413 +346,630 @@ export default function Page4({ user }) {
         } finally {
 
             setEnviando(false);
+
         }
     }
 
     return (
         <>
+            <main className="hotel-reserva">
 
-            <main className="container py-4">
+                <section className="reserva-banner">
 
-                <h1>Reserva tu estadía</h1>
+                    <div className="container">
 
-                <p>
-                    Completa tus datos y selecciona una habitación
-                    disponible en Hotel Descanso Total.
-                </p>
+                        <span>TU PRÓXIMA EXPERIENCIA</span>
 
-                {!reserva && (
+                        <h1>Reserva tu estadía</h1>
 
-                    <form
-                        onSubmit={enviar}
-                        className="row g-3"
-                    >
+                        <p>
+                            Estás a un paso de disfrutar
+                            tu descanso frente al mar.
+                        </p>
 
-                        <h2>Datos de contacto</h2>
+                    </div>
 
-                        {[
-                            ["nombre", "Nombre", "text", "given-name"],
-                            ["apellido", "Apellido", "text", "family-name"],
-                            ["email", "Correo electrónico", "email", "email"],
-                            ["telefono", "Teléfono", "tel", "tel"],
-                            ["rut", "RUT", "text", "off"]
-                        ].map(([campo, titulo, tipo, autocomplete]) => (
+                </section>
 
-                            <div
-                                className="col-md-6"
-                                key={campo}
-                            >
+                <div className="container reserva-contenido">
 
-                                <label
-                                    className="form-label"
-                                    htmlFor={"res-" + campo}
-                                >
-                                    {titulo}
-                                </label>
+                    {!reserva && (
 
-                                <input
-                                    id={"res-" + campo}
-                                    className={
-                                        "form-control" +
-                                        (
-                                            campo === "email" && esCliente
-                                                ? " bg-body-secondary"
-                                                : ""
-                                        )
-                                    }
-                                    type={tipo}
-                                    value={datos[campo]}
-                                    autoComplete={autocomplete}
-                                    disabled={
-                                        campo === "email" && esCliente
-                                    }
-                                    onChange={e =>
-                                        set(campo, e.target.value)
-                                    }
-                                    required
-                                />
+                        <form onSubmit={enviar}>
 
-                                {campo === "rut" && (
+                            <div className="row g-4">
 
-                                    <div className="form-text">
-                                        Ejemplo: 12345678-9
-                                    </div>
-                                )}
+                                <div className="col-lg-8">
 
-                                {campo === "telefono" && (
+                                    <fieldset disabled={enviando}>
 
-                                    <div className="form-text">
-                                        Ingresa 9 dígitos.
-                                    </div>
-                                )}
+                                        <section className="reserva-panel">
 
-                            </div>
+                                            <h2>
+                                                <i className="bi bi-person me-2"></i>
+                                                Datos personales
+                                            </h2>
 
-                        ))}
+                                            <p className="reserva-descripcion">
 
-                        <h2 className="mt-4">
-                            Datos de estadía
-                        </h2>
+                                                {esCliente
+                                                        ? "Utilizamos los datos personales registrados en tu cuenta."
+                                                        : "Completa la información del titular de la reserva."}
 
-                        <div className="col-md-6">
+                                                </p>
 
-                            <label
-                                htmlFor="res-entrada"
-                                className="form-label"
-                            >
-                                Fecha de entrada
-                            </label>
+                                                {cargandoPerfil && (
 
-                            <input
-                                id="res-entrada"
-                                type="date"
-                                min={hoy()}
-                                className="form-control"
-                                value={datos.entrada}
-                                onChange={e =>
-                                    set("entrada", e.target.value)
-                                }
-                                required
-                            />
+                                                    <div className="alert alert-info">
 
-                        </div>
+                                                        <span className="spinner-border spinner-border-sm me-2"></span>
 
-                        <div className="col-md-6">
+                                                        Cargando tus datos personales...
 
-                            <label
-                                htmlFor="res-salida"
-                                className="form-label"
-                            >
-                                Fecha de salida
-                            </label>
+                                                    </div>
 
-                            <input
-                                id="res-salida"
-                                type="date"
-                                min={datos.entrada || hoy()}
-                                className="form-control"
-                                value={datos.salida}
-                                onChange={e =>
-                                    set("salida", e.target.value)
-                                }
-                                required
-                            />
+                                                )}
 
-                        </div>
+                                                {errorPerfil && (
 
-                        <div className="col-md-6">
+                                                    <div className="alert alert-danger" role="alert">
+                                                        {errorPerfil}
+                                                    </div>
 
-                            <label
-                                htmlFor="res-huespedes"
-                                className="form-label"
-                            >
-                                Cantidad de huéspedes
-                            </label>
+                                                )}
 
-                            <input
-                                id="res-huespedes"
-                                type="number"
-                                min="1"
-                                step="1"
-                                className="form-control"
-                                value={datos.huespedes}
-                                onChange={e =>
-                                    set("huespedes", e.target.value)
-                                }
-                                required
-                            />
+                                                {esCliente &&
+                                                    !cargandoPerfil &&
+                                                    !errorPerfil &&
+                                                    (!datos.apellido || !datos.rut || !datos.telefono) && (
 
-                        </div>
+                                                        <div className="alert alert-warning">
 
-                        <div className="col-md-6">
+                                                            Tu perfil está incompleto.
 
-                            <label
-                                htmlFor="res-habitacion"
-                                className="form-label"
-                            >
-                                Seleccionar habitación
-                            </label>
+                                                            <a
+                                                                href="/mi-cuenta"
+                                                                className="alert-link ms-1"
+                                                            >
+                                                                Completar mis datos
+                                                            </a>
 
-                            <select
-                                id="res-habitacion"
-                                className="form-select"
-                                value={datos.habitacion}
-                                onChange={e =>
-                                    set("habitacion", e.target.value)
-                                }
-                                disabled={buscando}
-                                required
-                            >
+                                                        </div>
 
-                                <option value="">
-                                    {buscando
-                                        ? "Buscando habitaciones..."
-                                        : "Seleccione habitación disponible"}
-                                </option>
+                                                    )}
 
-                                {opciones.map(h => (
+                                                {esCliente &&
+                                                    !cargandoPerfil &&
+                                                    !errorPerfil &&
+                                                    datos.apellido &&
+                                                    datos.rut &&
+                                                    datos.telefono && (
 
-                                    <option
-                                        value={h.clave}
-                                        key={h.codigo}
-                                    >
-                                        {h.nombre} ({h.capacidad} pers.) —
-                                        {" "}{moneda(h.precio)}/noche
-                                    </option>
+                                                        <div className="alert alert-success">
 
-                                ))}
+                                                            <i className="bi bi-person-check me-2"></i>
 
-                            </select>
+                                                            Datos recuperados de tu cuenta.
 
-                            <div className="form-text">
-                                Se muestran habitaciones disponibles
-                                para las fechas seleccionadas.
-                            </div>
+                                                            <a
+                                                                href="/mi-cuenta"
+                                                                className="alert-link ms-1"
+                                                            >
+                                                                Editar perfil
+                                                            </a>
 
-                        </div>
+                                                        </div>
 
-                        {!buscando &&
-                            datos.entrada &&
-                            datos.salida > datos.entrada &&
-                            opciones.length === 0 && (
+                                                    )}
 
-                                <div className="col-12">
+                                            <div className="row g-3">
 
-                                    <div className="alert alert-warning">
-                                        No hay habitaciones disponibles
-                                        para las fechas y cantidad de
-                                        huéspedes seleccionadas.
-                                    </div>
+                                                {[
+                                                    ["nombre", "Nombre", "text", "given-name"],
+                                                    ["apellido", "Apellido", "text", "family-name"],
+                                                    ["email", "Correo electrónico", "email", "email"],
+                                                    ["telefono", "Teléfono", "tel", "tel"],
+                                                    ["rut", "RUT", "text", "off"]
+                                                ].map(([campo, titulo, tipo, autocomplete]) => (
+
+                                                    <div
+                                                        className="col-md-6"
+                                                        key={campo}
+                                                    >
+
+                                                        <label
+                                                            className="form-label"
+                                                            htmlFor={"res-" + campo}
+                                                        >
+                                                            {titulo}
+                                                        </label>
+
+                                                        <input
+                                                            id={"res-" + campo}
+                                                            className="form-control"
+                                                            type={tipo}
+                                                            value={datos[campo]}
+                                                            autoComplete={autocomplete}
+                                                            disabled={esCliente || cargandoPerfil}
+                                                            onChange={e =>
+                                                                set(campo, e.target.value)
+                                                            }
+                                                            required
+                                                        />
+
+                                                        {campo === "rut" && (
+                                                            <div className="form-text">
+                                                                Ejemplo: 12345678-9
+                                                            </div>
+                                                        )}
+
+                                                        {campo === "telefono" && (
+                                                            <div className="form-text">
+                                                                Ingresa 9 dígitos.
+                                                            </div>
+                                                        )}
+
+                                                    </div>
+
+                                                ))}
+
+                                            </div>
+
+                                        </section>
+
+                                        <section className="reserva-panel">
+
+                                            <h2>
+                                                <i className="bi bi-calendar-check me-2"></i>
+                                                Datos de estadía
+                                            </h2>
+
+                                            <p className="reserva-descripcion">
+                                                Selecciona las fechas y el
+                                                alojamiento de tu preferencia.
+                                            </p>
+
+                                            <div className="row g-3">
+
+                                                <div className="col-md-6">
+
+                                                    <label
+                                                        htmlFor="res-entrada"
+                                                        className="form-label"
+                                                    >
+                                                        Fecha de entrada
+                                                    </label>
+
+                                                    <input
+                                                        id="res-entrada"
+                                                        type="date"
+                                                        min={hoy()}
+                                                        className="form-control"
+                                                        value={datos.entrada}
+                                                        onChange={e =>
+                                                            set("entrada", e.target.value)
+                                                        }
+                                                        required
+                                                    />
+
+                                                </div>
+
+                                                <div className="col-md-6">
+
+                                                    <label
+                                                        htmlFor="res-salida"
+                                                        className="form-label"
+                                                    >
+                                                        Fecha de salida
+                                                    </label>
+
+                                                    <input
+                                                        id="res-salida"
+                                                        type="date"
+                                                        min={datos.entrada || hoy()}
+                                                        className="form-control"
+                                                        value={datos.salida}
+                                                        onChange={e =>
+                                                            set("salida", e.target.value)
+                                                        }
+                                                        required
+                                                    />
+
+                                                </div>
+
+                                                <div className="col-md-6">
+
+                                                    <label
+                                                        htmlFor="res-huespedes"
+                                                        className="form-label"
+                                                    >
+                                                        Cantidad de huéspedes
+                                                    </label>
+
+                                                    <select
+                                                        id="res-huespedes"
+                                                        className="form-select"
+                                                        value={datos.huespedes}
+                                                        onChange={e =>
+                                                            set("huespedes", e.target.value)
+                                                        }
+                                                        required
+                                                    >
+
+                                                        <option value="">
+                                                            Seleccionar
+                                                        </option>
+
+                                                        {[1, 2, 3, 4, 5].map(numero => (
+
+                                                            <option
+                                                                key={numero}
+                                                                value={numero}
+                                                            >
+                                                                {numero} {numero === 1
+                                                                    ? "huésped"
+                                                                    : "huéspedes"}
+                                                            </option>
+
+                                                        ))}
+
+                                                    </select>
+
+                                                </div>
+
+                                                <div className="col-md-6">
+
+                                                    <label
+                                                        htmlFor="res-habitacion"
+                                                        className="form-label"
+                                                    >
+                                                        {esCliente
+                                                            ? "Categoría de habitación"
+                                                            : "Seleccionar habitación"}
+                                                    </label>
+
+                                                    {esCliente ? (
+
+                                                        <select
+                                                            id="res-habitacion"
+                                                            className="form-select"
+                                                            value={grupoSeleccionado?.id || ""}
+                                                            onChange={e =>
+                                                                seleccionarCategoria(e.target.value)
+                                                            }
+                                                            disabled={buscando}
+                                                            required
+                                                        >
+
+                                                            <option value="">
+                                                                {buscando
+                                                                    ? "Buscando disponibilidad..."
+                                                                    : "Seleccionar categoría"}
+                                                            </option>
+
+                                                            {grupos.map(grupo => (
+
+                                                                <option
+                                                                    key={grupo.id}
+                                                                    value={grupo.id}
+                                                                >
+                                                                    {grupo.categoria}
+                                                                    {" — "}
+                                                                    {moneda(grupo.precio)}/noche
+                                                                </option>
+
+                                                            ))}
+
+                                                        </select>
+
+                                                    ) : (
+
+                                                        <select
+                                                            id="res-habitacion"
+                                                            className="form-select"
+                                                            value={datos.habitacion}
+                                                            onChange={e =>
+                                                                set("habitacion", e.target.value)
+                                                            }
+                                                            disabled={buscando}
+                                                            required
+                                                        >
+
+                                                            <option value="">
+                                                                {buscando
+                                                                    ? "Buscando habitaciones..."
+                                                                    : "Seleccionar habitación"}
+                                                            </option>
+
+                                                            {opciones.map(h => (
+
+                                                                <option
+                                                                    key={h.codigo}
+                                                                    value={h.clave}
+                                                                >
+                                                                    {h.nombre}
+                                                                    {" — "}
+                                                                    {moneda(h.precio)}/noche
+                                                                </option>
+
+                                                            ))}
+
+                                                        </select>
+
+                                                    )}
+
+                                                </div>
+
+                                            </div>
+
+                                            {buscando && (
+
+                                                <p className="mt-3 mb-0">
+                                                    <span className="spinner-border spinner-border-sm me-2"></span>
+                                                    Consultando disponibilidad...
+                                                </p>
+
+                                            )}
+
+                                            {errorDisponibilidad && (
+
+                                                <div
+                                                    className="alert alert-danger mt-3 mb-0"
+                                                    role="alert"
+                                                >
+                                                    {errorDisponibilidad}
+                                                </div>
+
+                                            )}
+
+                                            {!buscando &&
+                                                !errorDisponibilidad &&
+                                                datos.entrada >= hoy() &&
+                                                datos.salida > datos.entrada &&
+                                                Number(datos.huespedes) > 0 &&
+                                                opciones.length === 0 && (
+
+                                                    <div className="alert alert-warning mt-3 mb-0">
+                                                        No hay habitaciones disponibles
+                                                        para las fechas seleccionadas.
+                                                    </div>
+
+                                                )}
+
+                                        </section>
+
+                                        <section className="reserva-panel">
+
+                                            <div className="form-check">
+
+                                                <input
+                                                    id="condiciones"
+                                                    type="checkbox"
+                                                    className="form-check-input"
+                                                    checked={datos.condiciones}
+                                                    onChange={e =>
+                                                        set("condiciones", e.target.checked)
+                                                    }
+                                                    required
+                                                />
+
+                                                <label
+                                                    htmlFor="condiciones"
+                                                    className="form-check-label"
+                                                >
+                                                    Acepto los términos y condiciones.
+                                                </label>
+
+                                            </div>
+
+                                            {error && (
+
+                                                <div
+                                                    className="alert alert-danger mt-3"
+                                                    role="alert"
+                                                >
+                                                    {error}
+                                                </div>
+
+                                            )}
+
+                                            <button
+                                                type="submit"
+                                                className="btn btn-dorado mt-4"
+                                                disabled={
+                                                    enviando ||
+                                                    buscando ||
+                                                    cargandoPerfil ||
+                                                    !!errorPerfil ||
+                                                    !hab ||
+                                                    (esCliente && (
+                                                        !datos.nombre ||
+                                                        !datos.apellido ||
+                                                        !rutValido(datos.rut) ||
+                                                        !telefonoValido(datos.telefono)
+                                                    ))
+                                                }
+                                            >
+
+                                                <i className="bi bi-check-circle me-2"></i>
+
+                                                {enviando
+                                                    ? "Guardando reserva..."
+                                                    : "Solicitar reserva"}
+
+                                            </button>
+
+                                        </section>
+
+                                    </fieldset>
 
                                 </div>
-                            )}
 
-                        {hab && noches > 0 && (
+                                <div className="col-lg-4">
 
-                            <div className="col-12">
+                                    <aside className="reserva-resumen">
 
-                                <div className="card shadow-sm">
+                                        <img
+                                            src={hab
+                                                ? imagenHabitacion(categoria)
+                                                : "/images/portada.webp"}
+                                            alt={categoria || "Hotel Descanso Total"}
+                                        />
 
-                                    <div className="card-body">
+                                        <div className="reserva-resumen-body">
 
-                                        <h4>Resumen de estadía</h4>
+                                            <span>RESUMEN DE TU RESERVA</span>
 
-                                        <p>
-                                            Habitación: {hab.nombre}
-                                        </p>
+                                            <h2>Tu estadía</h2>
 
-                                        <p>
-                                            Noches: {noches}
-                                        </p>
+                                            <h3>
+                                                {hab
+                                                    ? esCliente
+                                                        ? categoria
+                                                        : hab.nombre
+                                                    : "Selecciona tu habitación"}
+                                            </h3>
 
-                                        <p>
-                                            Precio por noche:
-                                            {" "}{moneda(hab.precio)}
-                                        </p>
+                                            <hr />
 
-                                        <hr />
+                                            <div className="reserva-dato">
+                                                <span>Entrada</span>
+                                                <strong>
+                                                    {fecha(datos.entrada) || "Por definir"}
+                                                </strong>
+                                            </div>
 
-                                        <div className="d-flex justify-content-between">
+                                            <div className="reserva-dato">
+                                                <span>Salida</span>
+                                                <strong>
+                                                    {fecha(datos.salida) || "Por definir"}
+                                                </strong>
+                                            </div>
 
-                                            <strong>
-                                                Total estimado
-                                            </strong>
+                                            <div className="reserva-dato">
+                                                <span>Huéspedes</span>
+                                                <strong>{datos.huespedes || 0}</strong>
+                                            </div>
 
-                                            <strong className="text-primary">
-                                                {moneda(noches * hab.precio)}
-                                            </strong>
+                                            <div className="reserva-dato">
+                                                <span>Noches</span>
+                                                <strong>{noches}</strong>
+                                            </div>
+
+                                            {hab && (
+
+                                                <div className="reserva-dato">
+                                                    <span>Precio por noche</span>
+                                                    <strong>{moneda(hab.precio)}</strong>
+                                                </div>
+
+                                            )}
+
+                                            <hr />
+
+                                            <div className="reserva-total">
+
+                                                <span>Total estimado</span>
+
+                                                <strong>
+                                                    {hab
+                                                        ? moneda(hab.precio * noches)
+                                                        : "Por definir"}
+                                                </strong>
+
+                                            </div>
+
+                                            <p className="reserva-nota">
+                                                La reserva está sujeta a
+                                                confirmación y disponibilidad.
+                                            </p>
 
                                         </div>
 
+                                    </aside>
+
+                                </div>
+
+                            </div>
+
+                        </form>
+
+                    )}
+
+                    {reserva && (
+
+                        <section
+                            className="reserva-confirmacion"
+                            aria-live="polite"
+                        >
+
+                            <div className="reserva-confirmacion-icono">
+                                <i className="bi bi-check-lg"></i>
+                            </div>
+
+                            <span className="reserva-confirmacion-etiqueta">
+                                SOLICITUD REGISTRADA
+                            </span>
+
+                            <h2>¡Gracias por elegir Descanso Total!</h2>
+
+                            <p>
+                                Tu solicitud de reserva fue
+                                registrada correctamente.
+                            </p>
+
+                            <div className="reserva-codigo">
+
+                                <span>Código de reserva</span>
+
+                                <strong>{reserva.codigo}</strong>
+
+                            </div>
+
+                            <div className="reserva-confirmacion-detalle">
+
+                                {[
+                                    ["Huésped", reserva.nombre + " " + reserva.apellido],
+                                    ["Habitación", esCliente
+                                        ? categoriaHabitacion(reserva.habitacion)
+                                        : reserva.habitacion],
+                                    ["Entrada", fecha(reserva.entrada)],
+                                    ["Salida", fecha(reserva.salida)],
+                                    ["Huéspedes", reserva.huespedes],
+                                    ["Noches", reserva.noches],
+                                    ["Estado", reserva.estado],
+                                    ["Total", moneda(reserva.total)]
+                                ].map(([titulo, valor]) => (
+
+                                    <div
+                                        className="reserva-dato"
+                                        key={titulo}
+                                    >
+                                        <span>{titulo}</span>
+                                        <strong>{valor}</strong>
                                     </div>
 
-                                </div>
-
-                            </div>
-                        )}
-
-                        <div className="col-12">
-
-                            <div className="form-check">
-
-                                <input
-                                    id="condiciones"
-                                    type="checkbox"
-                                    className="form-check-input"
-                                    checked={datos.condiciones}
-                                    onChange={e =>
-                                        set("condiciones", e.target.checked)
-                                    }
-                                    required
-                                />
-
-                                <label
-                                    htmlFor="condiciones"
-                                    className="form-check-label"
-                                >
-                                    Acepto los términos y condiciones.
-                                </label>
+                                ))}
 
                             </div>
 
-                        </div>
-
-                        {error && (
-
-                            <div className="col-12">
-
-                                <div
-                                    className="alert alert-danger"
-                                    role="alert"
-                                >
-                                    {error}
-                                </div>
-
-                            </div>
-                        )}
-
-                        <div className="col-12">
-
-                            <button
-                                type="submit"
-                                className="btn btn-primary"
-                                disabled={enviando || buscando}
-                            >
-                                {enviando
-                                    ? "Guardando..."
-                                    : "Solicitar reserva"}
-                            </button>
-
-                        </div>
-
-                    </form>
-                )}
-
-                {reserva && (
-
-                    <section
-                        className="card shadow-sm mt-4"
-                        aria-live="polite"
-                    >
-
-                        <div className="card-body p-4">
-
-                            <div className="alert alert-success">
-
-                                <h3>
-                                    <i className="bi bi-check-circle me-2"></i>
-                                    ¡Reserva solicitada!
-                                </h3>
-
-                                Tu solicitud fue registrada correctamente.
-
-                            </div>
-
-                            <p>
-                                <strong>Código: </strong>
-                                {reserva.codigo}
-                            </p>
-
-                            <p>
-                                <strong>Huésped: </strong>
-                                {reserva.nombre} {reserva.apellido}
-                            </p>
-
-                            <p>
-                                <strong>Habitación: </strong>
-                                {reserva.habitacion}
-                            </p>
-
-                            <p>
-                                <strong>Entrada: </strong>
-                                {reserva.entrada}
-                            </p>
-
-                            <p>
-                                <strong>Salida: </strong>
-                                {reserva.salida}
-                            </p>
-
-                            <p>
-                                <strong>Huéspedes: </strong>
-                                {reserva.huespedes}
-                            </p>
-
-                            <p>
-                                <strong>Noches: </strong>
-                                {reserva.noches}
-                            </p>
-
-                            <p>
-                                <strong>Estado: </strong>
-                                {reserva.estado}
-                            </p>
-
-                            <hr />
-
-                            <h4>
-                                Total: {moneda(reserva.total)}
-                            </h4>
-
-                            <div className="d-flex flex-wrap gap-2 mt-4">
+                            <div className="d-flex flex-wrap justify-content-center gap-3 mt-4">
 
                                 <a
                                     href={
                                         "/rf03-estado-de-reserva?codigo=" +
                                         encodeURIComponent(reserva.codigo)
                                     }
-                                    className="btn btn-primary"
+                                    className="btn btn-dorado"
                                 >
                                     Ver detalle de reserva
                                 </a>
 
                                 <a
-                                    href={
-                                        esCliente
-                                            ? "/mis-reservas"
-                                            : "/rf06-gestionar-reservas"
-                                    }
-                                    className="btn btn-outline-secondary"
+                                    href={esCliente
+                                        ? "/mis-reservas"
+                                        : "/rf06-gestionar-reservas"}
+                                    className="btn btn-outline-primary"
                                 >
                                     {esCliente
                                         ? "Mis reservas"
@@ -667,21 +978,50 @@ export default function Page4({ user }) {
 
                             </div>
 
-                        </div>
+                        </section>
 
-                    </section>
-                )}
+                    )}
+
+                </div>
 
             </main>
 
-            <footer className="text-center py-4 mt-5 border-top">
+            <footer className="hotel-footer">
 
-                <p className="mb-0">
-                    © 2026 Hotel Descanso Total · Viña del Mar, Chile
-                </p>
+                <div className="container">
+
+                    <div className="row g-4 align-items-center">
+
+                        <div className="col-md-6">
+
+                            <img
+                                src="/images/logo-dt.svg"
+                                alt="Hotel Descanso Total"
+                                width="260"
+                            />
+
+                        </div>
+
+                        <div className="col-md-6 text-md-end">
+
+                            <a href="/contacto#informacion-contacto">
+                                <i className="bi bi-envelope me-2"></i>
+                                Información de contacto
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                    <hr />
+
+                    <p className="text-center mb-0">
+                        © 2026 Hotel Descanso Total · Viña del Mar, Chile
+                    </p>
+
+                </div>
 
             </footer>
-
         </>
     );
 }
