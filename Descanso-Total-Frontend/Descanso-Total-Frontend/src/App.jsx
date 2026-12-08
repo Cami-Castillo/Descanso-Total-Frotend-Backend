@@ -29,6 +29,9 @@ import Page12 from "./pages/Page12";
 import Page13 from "./pages/Page13";
 import Page14 from "./pages/Page14";
 import Page15 from "./pages/Page15";
+import Page16 from "./pages/Page16";
+import Page17 from "./pages/Page17";
+import Page18 from "./pages/Page18";
 
 const routes = {
     "/contacto": Page0,
@@ -46,7 +49,10 @@ const routes = {
     "/rf10-reportes": Page12,
     "/registro": Page13,
     "/mi-cuenta": Page14,
-    "/mis-reservas": Page15
+    "/mis-reservas": Page15,
+    "/admin/usuarios": Page16,
+    "/admin/habitaciones": Page17, 
+    "/admin/servicios": Page18
 };
 
 const rutasProtegidas = Object.keys(rolesRuta);
