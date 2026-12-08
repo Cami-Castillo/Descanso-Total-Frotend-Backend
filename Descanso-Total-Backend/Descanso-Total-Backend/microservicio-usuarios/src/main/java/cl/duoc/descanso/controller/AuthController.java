@@ -37,13 +37,19 @@ public class AuthController {
     public record Datos(
             String email,
             String nombre,
-            String password) {
+            String password,
+            String apellido,
+            String rut,
+            String telefono) {
     }
 
     public record DatosPerfil(
             String nombre,
             String passwordActual,
-            String passwordNueva) {
+            String passwordNueva,
+            String apellido,
+            String rut,
+            String telefono) {
     }
 
     private ResponseCookie cookie(String value, long age) {
@@ -87,7 +93,10 @@ public class AuthController {
         service.registro(
                 d.email(),
                 d.nombre(),
-                d.password()
+                d.password(),
+                d.apellido(),
+                d.rut(),
+                d.telefono()
         );
     }
 
@@ -123,6 +132,9 @@ public class AuthController {
                 "email", perfil.email(),
                 "nombre", perfil.nombre(),
                 "rol", perfil.rol(),
+                "apellido", perfil.apellido(),
+                "rut", perfil.rut(),
+                "telefono", perfil.telefono(),
                 "roles", a.getAuthorities()
         );
     }
@@ -136,7 +148,10 @@ public class AuthController {
                 a.getName(),
                 d.nombre(),
                 d.passwordActual(),
-                d.passwordNueva()
+                d.passwordNueva(),
+                d.apellido(),
+                d.rut(),
+                d.telefono()
         );
 
         if (d.passwordNueva() != null

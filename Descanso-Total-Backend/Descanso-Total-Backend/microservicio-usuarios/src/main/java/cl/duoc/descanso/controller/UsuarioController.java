@@ -33,6 +33,12 @@ public class UsuarioController {
     public List<UsuarioRespuesta> listar() {
         return service.listar();
     }
+    @GetMapping("/limpieza")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCION')")
+    public List<UsuarioRespuesta> listarPersonalLimpieza() {
+
+        return service.listarPersonalLimpieza();
+    }
 
     @GetMapping("/{email}")
     public UsuarioRespuesta obtener(@PathVariable String email) {

@@ -399,23 +399,29 @@ public class HotelService {
     }
 
     public Pago pagar(String codigo, Authentication authentication) {
-        Reserva reserva = reservaAutorizada(codigo, authentication, true);
 
-        if (!List.of("Solicitada", "Confirmada", "Check-in").contains(reserva.estado)) {
-            throw error(HttpStatus.CONFLICT, "Reserva no admite pagos");
+        Reserva reserva = reservaAutorizada(
+                codigo, authentication, true);
+
+        if (!List.of("Confirmada", "Check-in")
+                .contains(reserva.estado)) {
+
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "La reserva debe estar confirmada para realizar el pago");
         }
 
         long saldo = reserva.total - pagado(reserva);
+
         if (saldo <= 0) {
-            throw error(HttpStatus.CONFLICT, "No existe saldo pendiente");
+
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "No existe saldo pendiente");
         }
 
-        Pago pago = registrarMovimiento(reserva, "PAGO", saldo);
-        if ("Solicitada".equals(reserva.estado)) {
-            reserva.estado = "Confirmada";
-            reservas.save(reserva);
-        }
-        return pago;
+        return registrarMovimiento(
+                reserva, "PAGO", saldo);
     }
 
     public Reserva editar(
@@ -491,13 +497,13 @@ public class HotelService {
         Habitacion habitacion = bloquearHabitacion(reserva.cuarto.codigo);
 
         switch (accion) {
-            case "confirmar":
+                case "confirmar":
 
-                if (!List.of("Solicitada", "Confirmada").contains(reserva.estado)
-                        || pagado(reserva) < reserva.total) {
+                if (!reserva.estado.equals("Solicitada")) {
+
                     throw error(
                             HttpStatus.CONFLICT,
-                            "La reserva debe estar pagada");
+                            "Solo se pueden confirmar reservas solicitadas");
                 }
 
                 reserva.estado = "Confirmada";

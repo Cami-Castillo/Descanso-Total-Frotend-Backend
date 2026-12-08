@@ -118,6 +118,16 @@ public class UsuarioService {
                 .map(this::convertir)
                 .toList();
     }
+    @Transactional(readOnly = true)
+    public List<UsuarioRespuesta> listarPersonalLimpieza() {
+
+        return repo.findAll()
+                .stream()
+                .filter(usuario ->
+                        "LIMPIEZA".equals(usuario.rol))
+                .map(this::convertir)
+                .toList();
+    }
 
     @Transactional(readOnly = true)
     public UsuarioRespuesta obtener(String email) {

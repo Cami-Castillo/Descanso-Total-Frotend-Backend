@@ -53,7 +53,10 @@ public class AuthService {
     public record Perfil(
             String email,
             String nombre,
-            String rol) {
+            String rol,
+            String apellido,
+            String rut,
+            String telefono) {
     }
 
     private boolean tieneAcceso(Usuario u) {
@@ -116,6 +119,108 @@ public class AuthService {
 
         return issue(u);
     }
+    private String validarApellido(String apellido) {
+
+        if (apellido == null
+                || apellido.trim().length() < 2
+                || apellido.trim().length() > 100) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El apellido ingresado no es válido"
+            );
+        }
+
+        return apellido.trim();
+    }
+
+    private String validarTelefono(String telefono) {
+
+        if (telefono == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debes ingresar un teléfono"
+            );
+        }
+
+        telefono = telefono.replaceAll("\\s", "");
+
+        if (!telefono.matches("\\d{9}")) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El teléfono debe tener 9 dígitos"
+            );
+        }
+
+        return telefono;
+    }
+
+    private String validarRut(String rut) {
+
+        if (rut == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debes ingresar un RUT"
+            );
+        }
+
+        rut = rut.trim()
+                .replace(".", "")
+                .toUpperCase(Locale.ROOT);
+
+        if (!rut.matches("\\d{7,8}-[0-9K]")) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El formato del RUT no es válido"
+            );
+        }
+
+        String[] partes = rut.split("-");
+
+        String numero = partes[0];
+
+        int suma = 0;
+        int factor = 2;
+
+        for (int i = numero.length() - 1; i >= 0; i--) {
+
+            suma += Character.getNumericValue(
+                    numero.charAt(i)
+            ) * factor;
+
+            factor++;
+
+            if (factor > 7) {
+                factor = 2;
+            }
+        }
+
+        int resultado = 11 - suma % 11;
+
+        String digito;
+
+        if (resultado == 11) {
+            digito = "0";
+        } else if (resultado == 10) {
+            digito = "K";
+        } else {
+            digito = String.valueOf(resultado);
+        }
+
+        if (!digito.equals(partes[1])) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El dígito verificador del RUT no es válido"
+            );
+        }
+
+        return rut;
+    }
 
     @Transactional
     public void registro(
@@ -157,6 +262,30 @@ public class AuthService {
 
         crear(email, nombre, password, "CLIENTE");
     }
+    @Transactional
+public void registro(
+        String email,
+        String nombre,
+        String password,
+        String apellido,
+        String rut,
+        String telefono) {
+
+    apellido = validarApellido(apellido);
+    rut = validarRut(rut);
+    telefono = validarTelefono(telefono);
+
+    registro(email, nombre, password);
+
+    Usuario u = obtenerUsuario(email);
+
+    u.apellido = apellido;
+    u.rut = rut;
+    u.telefono = telefono;
+
+    repo.save(u);
+}
+
 
     public void crear(
             String email,
@@ -173,27 +302,36 @@ public class AuthService {
 
         repo.save(u);
     }
-
     @Transactional(readOnly = true)
     public Perfil obtenerPerfil(String email) {
 
-        var u = obtenerUsuario(email);
+        Usuario u = obtenerUsuario(email);
 
-        return new Perfil(
-                u.email,
-                u.nombre,
-                u.rol
-        );
+        return convertirPerfil(u);
     }
+    private Perfil convertirPerfil(Usuario u) {
+
+    return new Perfil(
+            u.email,
+            u.nombre,
+            u.rol,
+            u.apellido == null ? "" : u.apellido,
+            u.rut == null ? "" : u.rut,
+            u.telefono == null ? "" : u.telefono
+    );
+}
 
     @Transactional
     public Perfil actualizarPerfil(
             String email,
             String nombre,
             String passwordActual,
-            String passwordNueva) {
+            String passwordNueva,
+            String apellido,
+            String rut,
+            String telefono) {
 
-        var u = obtenerUsuario(email);
+        Usuario u = obtenerUsuario(email);
 
         if (nombre == null || nombre.isBlank()
                 || nombre.trim().length() > 255) {
@@ -204,10 +342,29 @@ public class AuthService {
             );
         }
 
-        if (passwordNueva != null && !passwordNueva.isEmpty()) {
+        if ("CLIENTE".equals(u.rol)) {
+
+            if (apellido != null) {
+                u.apellido = validarApellido(apellido);
+            }
+
+            if (rut != null) {
+                u.rut = validarRut(rut);
+            }
+
+            if (telefono != null) {
+                u.telefono = validarTelefono(telefono);
+            }
+        }
+
+        if (passwordNueva != null
+                && !passwordNueva.isEmpty()) {
 
             if (passwordActual == null
-                    || !encoder.matches(passwordActual, u.passwordHash)) {
+                    || !encoder.matches(
+                            passwordActual,
+                            u.passwordHash
+                    )) {
 
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
@@ -217,7 +374,9 @@ public class AuthService {
 
             if (passwordNueva.isBlank()
                     || passwordNueva.length() < 8
-                    || passwordNueva.getBytes(StandardCharsets.UTF_8).length > 72) {
+                    || passwordNueva.getBytes(
+                            StandardCharsets.UTF_8
+                    ).length > 72) {
 
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
@@ -234,10 +393,23 @@ public class AuthService {
 
         repo.save(u);
 
-        return new Perfil(
-                u.email,
-                u.nombre,
-                u.rol
+        return convertirPerfil(u);
+    }
+    @Transactional
+    public Perfil actualizarPerfil(
+            String email,
+            String nombre,
+            String passwordActual,
+            String passwordNueva) {
+
+        return actualizarPerfil(
+                email,
+                nombre,
+                passwordActual,
+                passwordNueva,
+                null,
+                null,
+                null
         );
     }
 
