@@ -1,60 +1,270 @@
-:root {
-    --dt-navy: #0b2d48;
-    --dt-gold: #bd902f;
+.hotel-limpieza {
+    background-color: #F8F5F0;
+    min-height: 80vh;
 }
 
-body {
-    margin: 0;
+.limpieza-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    padding: 32px 0;
+    border-bottom: 2px solid #D4A64E;
 }
 
-.barra-personalizada {
-    background-color: white;
-    padding: 10px 15px;
+.limpieza-banner span {
+    color: #E5C581;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
 }
 
-.logo {
-    display: block;
-    width: 230px;
-    max-width: 100%;
-    height: auto;
+.limpieza-banner h1 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 4vw, 2.7rem);
+    font-weight: 500;
+    margin: 10px 0;
+    text-align: left;
 }
 
-.navbar-brand {
-    color: var(--dt-navy);
+.limpieza-banner p {
+    color: #E0E7EE;
+    font-size: 14px;
+    margin-bottom: 0;
+}
+
+.limpieza-contenido {
+    padding-top: 32px;
+    padding-bottom: 50px;
+}
+
+.hotel-limpieza .card {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    box-shadow: none !important;
+}
+
+.hotel-limpieza .card-body {
+    padding: 25px;
+}
+
+.hotel-limpieza .card-body > h3,
+.hotel-limpieza .card-body > div > h3 {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-size: 25px;
+    font-weight: 500;
+    margin-bottom: 20px;
+}
+
+.limpieza-indicador .card-body {
+    padding: 24px;
+    gap: 15px;
+}
+
+.limpieza-indicador p {
+    color: #687582;
+    font-size: 13px;
+}
+
+.limpieza-indicador h3 {
+    color: #082B4C;
+    font-size: 32px;
     font-weight: 700;
 }
 
-.nav-link {
-    color: var(--dt-navy);
+.limpieza-indicador .card-body > i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 55px;
+    height: 55px;
+    flex-shrink: 0;
+    border-radius: 10px;
 }
 
-.nav-link:hover,
-.nav-link.active {
-    color: var(--dt-gold);
+.limpieza-indicador .text-warning {
+    background-color: #FFF2D7;
+    color: #805D25 !important;
 }
 
-h1 {
-    text-align: center;
-    color: var(--dt-navy);
-    font-weight: 700;
+.limpieza-indicador .text-primary {
+    background-color: #E3EEF9;
+    color: #163D63 !important;
 }
 
-.card {
+.limpieza-indicador .text-success {
+    background-color: #E4F3E9;
+    color: #287345 !important;
+}
+
+.limpieza-indicador .text-danger {
+    background-color: #FBE7E7;
+    color: #A12C2C !important;
+}
+
+.hotel-limpieza .nav-tabs {
+    border-bottom: 1px solid #DEDCD7;
+    gap: 10px;
+    padding-bottom: 10px;
+}
+
+.hotel-limpieza .nav-tabs .nav-link {
+    background-color: #FFFFFF;
+    color: #082B4C;
+    border: 1px solid #DEDCD7;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.hotel-limpieza .nav-tabs .nav-link:hover {
+    border-color: #96702F;
+    color: #96702F;
+}
+
+.hotel-limpieza .nav-tabs .nav-link.active {
+    background-color: #082B4C;
+    border-color: #082B4C;
+    color: #FFFFFF !important;
+}
+
+.hotel-limpieza .form-label {
+    color: #082B4C;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.hotel-limpieza .form-control,
+.hotel-limpieza .form-select {
+    min-height: 44px;
+    background-color: #FCFBF9;
+}
+
+.hotel-limpieza .btn {
+    border-radius: 8px;
+}
+
+.limpieza-banner .btn {
+    border-radius: 30px;
+    padding: 12px 24px;
+}
+
+.hotel-limpieza .table {
+    font-size: 13px;
+    min-width: 750px;
+    margin-bottom: 0;
+}
+
+.hotel-limpieza .table thead th {
+    background-color: #082B4C;
+    color: #FFFFFF;
     border: none;
-    border-radius: 0.5rem;
+    padding: 15px 12px;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
-.card-title {
-    color: var(--dt-navy);
+.hotel-limpieza .table thead th:first-child {
+    border-radius: 7px 0 0 0;
 }
 
-.btn-primary {
-    background-color: var(--dt-navy);
-    border-color: var(--dt-navy);
+.hotel-limpieza .table thead th:last-child {
+    border-radius: 0 7px 0 0;
 }
 
-.btn-primary:hover,
-.btn-primary:focus {
-    background-color: black;
-    border-color: black;
+.hotel-limpieza .table tbody td {
+    padding: 15px 12px;
+    border-bottom: 1px solid #E8E6E2;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+}
+
+.hotel-limpieza .table tbody td:first-child {
+    color: #163D63;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.hotel-limpieza .table tbody tr:nth-child(even) td {
+    background-color: #FCFBF9;
+}
+
+.hotel-limpieza .table tbody tr:hover td {
+    background-color: #F8F5F0;
+}
+
+.hotel-limpieza .table .btn {
+    font-size: 12px;
+    padding: 6px 12px;
+    white-space: nowrap;
+}
+
+.hotel-limpieza .badge {
+    border-radius: 20px;
+    font-size: 12px;
+    padding: 7px 12px;
+    font-weight: 600;
+}
+
+.hotel-limpieza .badge.bg-success {
+    background-color: #E4F3E9 !important;
+    color: #287345 !important;
+}
+
+.hotel-limpieza .badge.bg-warning {
+    background-color: #FFF2D7 !important;
+    color: #805D25 !important;
+}
+
+.hotel-limpieza .badge.bg-primary {
+    background-color: #E3EEF9 !important;
+    color: #163D63 !important;
+}
+
+.limpieza-paginacion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 25px;
+    font-size: 13px;
+}
+
+.limpieza-paginacion .btn {
+    font-size: 13px;
+}
+
+@media (max-width: 575.98px) {
+
+    .limpieza-banner {
+        padding: 25px 0;
+    }
+
+    .limpieza-contenido {
+        padding-top: 25px;
+    }
+
+    .hotel-limpieza .card-body {
+        padding: 18px;
+    }
+
+    .limpieza-indicador .card-body {
+        flex-direction: column-reverse;
+        align-items: flex-start !important;
+    }
+
+    .limpieza-indicador h3 {
+        font-size: 26px;
+    }
+
+    .hotel-limpieza .nav-tabs .nav-link {
+        padding: 10px 15px;
+    }
+
+    .limpieza-paginacion {
+        justify-content: center;
+    }
+
 }

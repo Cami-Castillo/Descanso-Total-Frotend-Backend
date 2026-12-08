@@ -4,6 +4,10 @@ import cl.duoc.descanso.model.DetalleServicio;
 import cl.duoc.descanso.model.Habitacion;
 import cl.duoc.descanso.model.Reserva;
 import cl.duoc.descanso.model.Pago;
+import cl.duoc.descanso.model.ReservaCorrelativo;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import cl.duoc.descanso.repository.HabitacionRepository;
 import cl.duoc.descanso.repository.ReservaRepository;
 import cl.duoc.descanso.repository.PagoRepository;
@@ -26,7 +30,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -35,6 +38,9 @@ public class HotelService {
     private final ReservaRepository reservas;
     private final ServicioRepository catalogo;
     private final PagoRepository pagos;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
 
     public HotelService(
@@ -286,10 +292,9 @@ public class HotelService {
         exigirAccesoReservas(authentication);
 
         Reserva reserva = new Reserva();
-        reserva.codigo = "DT-" + UUID.randomUUID()
-                .toString()
-                .substring(0, 12)
-                .toUpperCase(Locale.ROOT);
+        ReservaCorrelativo correlativo = new ReservaCorrelativo();
+        entityManager.persist(correlativo);
+        reserva.codigo = String.format(Locale.ROOT, "DT-%06d", correlativo.getId());
 
         datos(reserva, datosReserva);
 

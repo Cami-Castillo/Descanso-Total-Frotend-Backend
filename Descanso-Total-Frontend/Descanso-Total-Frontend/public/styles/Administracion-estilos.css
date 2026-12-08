@@ -1,0 +1,117 @@
+.hotel-administracion {
+    background: #F8F5F0;
+    min-height: 80vh;
+}
+.administracion-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    padding: 32px 0;
+    border-bottom: 2px solid #D4A64E;
+}
+.administracion-etiqueta {
+    color: #E5C581;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+}
+.administracion-banner h1 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 4vw, 2.7rem);
+    font-weight: 500;
+    margin: 10px 0;
+    text-align: left;
+}
+.administracion-banner p {
+    color: #E0E7EE !important;
+    font-size: 14px;
+}
+.administracion-banner .btn {
+    border-radius: 30px;
+    padding: 12px 24px;
+}
+.administracion-contenido {
+    padding-top: 32px;
+    padding-bottom: 50px;
+}
+.hotel-administracion .card {
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    box-shadow: none !important;
+    background: #FFFFFF;
+}
+.hotel-administracion .card-body { padding: 25px; }
+.hotel-administracion .card-header {
+    padding: 20px 25px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #DEDCD7;
+    border-radius: 12px 12px 0 0;
+}
+.hotel-administracion .card-header h4,
+.hotel-administracion .card-body > h3 {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    font-weight: 500;
+    color: #082B4C;
+}
+.hotel-administracion .administracion-indicador h3 {
+    font-family: inherit;
+    font-size: 30px;
+    font-weight: 700;
+    color: #082B4C;
+}
+.administracion-indicador p { font-size: 13px; }
+.administracion-indicador i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #E3EEF9;
+}
+.administracion-indicador i.text-success { background: #E4F3E9; color: #287345 !important; }
+.administracion-indicador i.text-danger { background: #FBE7E7; color: #A12C2C !important; }
+.administracion-indicador i.text-warning { background: #FFF2D7; color: #805D25 !important; }
+.administracion-indicador i.text-primary { color: #163D63 !important; }
+.hotel-administracion .form-label { color: #082B4C; font-size: 13px; font-weight: 600; }
+.hotel-administracion .form-control,
+.hotel-administracion .form-select { min-height: 44px; background-color: #FCFBF9; }
+.hotel-administracion .form-control:disabled,
+.hotel-administracion .form-select:disabled { background-color: #E9ECEF; }
+.hotel-administracion .administracion-contenido .btn { border-radius: 8px; }
+.hotel-administracion .table { min-width: 650px; font-size: 13px; }
+.hotel-administracion .table thead th {
+    background: #082B4C;
+    color: #FFFFFF;
+    padding: 15px 12px;
+    border: none;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.hotel-administracion .table thead th:first-child { border-radius: 7px 0 0 0; }
+.hotel-administracion .table thead th:last-child { border-radius: 0 7px 0 0; }
+.hotel-administracion .table tbody td {
+    padding: 15px 12px;
+    border-bottom: 1px solid #E8E6E2;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+}
+.hotel-administracion .table tbody tr:nth-child(even) td { background: #FCFBF9; }
+.hotel-administracion .table tbody tr:hover td { background: #F8F5F0; }
+.hotel-administracion .table .btn { font-size: 12px; padding: 6px 12px; white-space: nowrap; }
+.hotel-administracion .badge,
+.administracion-rol { display: inline-block; border-radius: 20px; font-size: 12px; padding: 7px 12px; font-weight: 600; }
+.hotel-administracion .badge.bg-success { background: #E4F3E9 !important; color: #287345 !important; }
+.hotel-administracion .badge.bg-danger { background: #FBE7E7 !important; color: #A12C2C !important; }
+.hotel-administracion .badge.bg-warning { background: #FFF2D7 !important; color: #805D25 !important; }
+.administracion-rol { background: #EDF0F2; color: #46515D; }
+.rol-admin { background: #E3EEF9; color: #163D63; }
+.rol-recepcion { background: #E4F3E9; color: #287345; }
+.rol-limpieza { background: #FFF2D7; color: #805D25; }
+@media (max-width: 575.98px) {
+    .administracion-banner { padding: 25px 0; }
+    .hotel-administracion .card-body { padding: 18px; }
+    .administracion-indicador i { width: 36px; height: 36px; font-size: 20px !important; }
+    .hotel-administracion .administracion-indicador h3 { font-size: 25px; }
+}

@@ -5,6 +5,9 @@ import Page19 from "./Page19";
 const moneda = valor =>
     "$" + Number(valor ?? 0).toLocaleString("es-CL");
 
+const fechaVisible = valor =>
+    valor ? valor.substring(0, 10).split("-").reverse().join("-") : "-";
+
 const porcentaje = (cantidad, total) =>
     total > 0
         ? Math.round(cantidad * 1000 / total) / 10
@@ -16,7 +19,7 @@ function Indicador({ titulo, valor, icono, color }) {
 
         <div className="col-6 col-lg-3">
 
-            <div className="card shadow-sm h-100">
+            <div className="card reporte-indicador h-100">
 
                 <div className="card-body">
 
@@ -55,7 +58,7 @@ function Grafico({ titulo, datos, total, formato }) {
 
     return (
 
-        <section className="card shadow-sm h-100">
+        <section className="card reporte-grafico h-100">
 
             <div className="card-body">
 
@@ -193,7 +196,7 @@ export default function Page12() {
             setResumen(datos);
 
             setActualizacion(
-                new Date().toLocaleString("es-CL")
+                new Date().toLocaleString("es-CL", { timeZone: "America/Santiago", hour12: false })
             );
 
         } catch (e) {
@@ -208,7 +211,12 @@ export default function Page12() {
 
     useEffect(() => {
 
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/styles/RF10-Reportes-estilos.css";
+        document.head.appendChild(link);
         cargarResumen();
+        return () => link.remove();
 
     }, []);
 
@@ -514,64 +522,35 @@ export default function Page12() {
 
     return (
 
-        <main className="container py-4">
+        <main className="hotel-reportes">
 
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-
-                <div>
-
-                    <h1>Panel de reportes</h1>
-
-                    <p className="text-muted mb-1">
-                        Gestión operacional y financiera
-                        de Hotel Descanso Total.
-                    </p>
-
-                    {actualizacion && (
-
-                        <small className="text-muted">
-                            Última actualización: {actualizacion}
-                        </small>
-
-                    )}
-
+            <section className="reportes-banner">
+                <div className="container-fluid px-lg-5">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <span className="reportes-etiqueta">PORTAL DEL PERSONAL · ADMINISTRACIÓN</span>
+                            <h1>Panel de reportes</h1>
+                            <p>Gestión operacional y financiera de Hotel Descanso Total.</p>
+                            {actualizacion && (
+                                <small>Última actualización: {actualizacion}</small>
+                            )}
+                        </div>
+                        <div className="d-flex flex-wrap gap-2 d-print-none">
+                            <button type="button" className="btn btn-outline-light" onClick={cargarResumen} disabled={cargando}>
+                                <i className="bi bi-arrow-clockwise me-2"></i>Actualizar
+                            </button>
+                            <button type="button" className="btn btn-outline-light" onClick={() => window.print()} disabled={!resumen || cargando || !!error}>
+                                <i className="bi bi-printer me-2"></i>Imprimir
+                            </button>
+                            <button type="button" className="btn btn-dorado" onClick={descargarResumen} disabled={!resumen || cargando || !!error}>
+                                <i className="bi bi-download me-2"></i>Exportar resumen
+                            </button>
+                        </div>
+                    </div>
                 </div>
+            </section>
 
-                <div className="d-flex flex-wrap gap-2 d-print-none">
-
-                    <button
-                        type="button"
-                        className="btn btn-outline-primary"
-                        onClick={cargarResumen}
-                        disabled={cargando}
-                    >
-                        <i className="bi bi-arrow-clockwise me-2"></i>
-                        Actualizar
-                    </button>
-
-                    <button
-                        type="button"
-                        className="btn btn-outline-secondary"
-                        onClick={() => window.print()}
-                        disabled={!resumen}
-                    >
-                        <i className="bi bi-printer me-2"></i>
-                        Imprimir
-                    </button>
-
-                    <button
-                        type="button"
-                        className="btn btn-success"
-                        onClick={descargarResumen}
-                        disabled={!resumen || cargando}
-                    >
-                        <i className="bi bi-download me-2"></i>
-                        Exportar resumen
-                    </button>
-
-                </div>
-
-            </div>
+            <div className="container-fluid px-lg-5 reportes-contenido">
 
             {error && (
 
@@ -607,7 +586,7 @@ export default function Page12() {
 
             )}
 
-            {resumen && (
+            {resumen && !error && !cargando && (
 
                 <>
 
@@ -846,7 +825,7 @@ export default function Page12() {
 
                                             <button
                                                 type="submit"
-                                                className="btn btn-primary w-100"
+                                                className="btn btn-dorado w-100"
                                                 disabled={consultando}
                                             >
                                                 {consultando
@@ -899,9 +878,9 @@ export default function Page12() {
                                                     </h3>
 
                                                     <p className="text-muted">
-                                                        {periodo.desde}
+                                                        {fechaVisible(periodo.desde)}
                                                         {" al "}
-                                                        {periodo.hasta}
+                                                        {fechaVisible(periodo.hasta)}
                                                     </p>
 
                                                     <hr />
@@ -1005,9 +984,9 @@ export default function Page12() {
 
                                                                 <td>{r.habitacion}</td>
 
-                                                                <td>{r.entrada}</td>
+                                                                <td>{fechaVisible(r.entrada)}</td>
 
-                                                                <td>{r.salida}</td>
+                                                                <td>{fechaVisible(r.salida)}</td>
 
                                                                 <td>{r.estado}</td>
 
@@ -1370,6 +1349,7 @@ export default function Page12() {
 
             )}
 
+            </div>
         </main>
     );
 }

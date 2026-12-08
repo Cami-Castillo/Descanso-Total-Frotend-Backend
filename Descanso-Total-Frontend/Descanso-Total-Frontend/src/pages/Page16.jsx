@@ -59,7 +59,14 @@ export default function Page16() {
 
     useEffect(() => {
 
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/styles/Administracion-estilos.css";
+        document.head.appendChild(link);
+
         actualizarListado();
+
+        return () => link.remove();
 
     }, []);
 
@@ -298,12 +305,16 @@ export default function Page16() {
 
     return (
 
-        <main className="container py-4">
+        <main className="hotel-administracion">
+
+            <section className="administracion-banner">
+                <div className="container-fluid px-lg-5">
 
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
                 <div>
 
+                    <span className="administracion-etiqueta">PORTAL DEL PERSONAL · ADMINISTRACIÓN</span>
                     <h1>Administración de usuarios</h1>
 
                     <p className="text-muted mb-0">
@@ -315,7 +326,7 @@ export default function Page16() {
 
                 <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-dorado"
                     onClick={nuevoUsuario}
                     disabled={cargando}
                 >
@@ -324,6 +335,11 @@ export default function Page16() {
                 </button>
 
             </div>
+
+                </div>
+            </section>
+
+            <div className="container-fluid px-lg-5 administracion-contenido">
 
             <div className="row g-3 mb-4">
 
@@ -352,7 +368,7 @@ export default function Page16() {
                         key={titulo}
                     >
 
-                        <div className="card shadow-sm h-100">
+                        <div className="card administracion-indicador h-100">
 
                             <div className="card-body">
 
@@ -361,7 +377,7 @@ export default function Page16() {
                                 </p>
 
                                 <h3 className="mb-0">
-                                    {cantidad}
+                                    {cargando || error ? "—" : cantidad}
                                 </h3>
 
                             </div>
@@ -738,7 +754,9 @@ export default function Page16() {
                                         </td>
 
                                         <td>
-                                            {roles[usuario.rol] || usuario.rol}
+                                            <span className={"administracion-rol rol-" + usuario.rol.toLowerCase()}>
+                                                {roles[usuario.rol] || usuario.rol}
+                                            </span>
                                         </td>
 
                                         <td>
@@ -817,6 +835,7 @@ export default function Page16() {
 
             </section>
 
+            </div>
         </main>
     );
 }

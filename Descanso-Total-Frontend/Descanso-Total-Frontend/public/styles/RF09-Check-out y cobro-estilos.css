@@ -1,60 +1,159 @@
-:root {
-    --dt-navy: #0b2d48;
-    --dt-gold: #bd902f;
+.hotel-checkout {
+    background: #F8F5F0;
+    min-height: 80vh;
 }
-
-body {
-    margin: 0;
+.checkout-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    padding: 32px 0;
+    border-bottom: 2px solid #D4A64E;
 }
-
-.barra-personalizada {
-    background-color: white;
-    padding: 10px 15px;
+.checkout-banner span, .checkout-etiqueta {
+    color: #E5C581;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
 }
-
-.logo {
-    display: block;
-    width: 230px;
-    max-width: 100%;
-    height: auto;
+.checkout-banner h1 {
+    color: white;
+    font: 500 clamp(2rem, 4vw, 2.7rem) Georgia, serif;
+    margin: 10px 0;
+    text-align: left;
 }
-
-.navbar-brand {
-    color: var(--dt-navy);
-    font-weight: 700;
+.checkout-banner p {
+     color: #E0E7EE; 
+     margin: 0; 
+     font-size: 14px; }
+.checkout-contenido { 
+    padding-top: 32px; 
+    padding-bottom: 50px; }
+.checkout-panel {
+    background: white;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 30px;
+    min-width: 0;
 }
-
-.nav-link {
-    color: var(--dt-navy);
+.checkout-panel h2 { 
+    color: #082B4C; 
+    font: 500 26px Georgia, serif; 
+    margin-bottom: 24px; }
+.checkout-panel h2 i { 
+    color: #96702F; 
+    font-size: 23px; }
+.checkout-panel h3 { 
+    color: #082B4C; 
+    font: 500 22px Georgia, serif; }
+.hotel-checkout .form-label { 
+    color: #082B4C; 
+    font-size: 13px; 
+    font-weight: 600; }
+.hotel-checkout .form-control { 
+    min-height: 44px; 
+    background: #FCFBF9; }
+.hotel-checkout .input-group-text { 
+    color: #96702F; 
+    background: #F8F5F0; }
+.hotel-checkout .btn { 
+    border-radius: 8px; 
+    padding: 11px 20px; }
+.checkout-codigo, .checkout-saldo {
+    background: #F8F5F0;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 20px 0;
 }
-
-.nav-link:hover,
-.nav-link.active {
-    color: var(--dt-gold);
+.checkout-codigo span, .checkout-saldo span, .checkout-total span { 
+    display: block; 
+    color: #687582; 
+    font-size: 14px; }
+.checkout-codigo strong { 
+    display: block; 
+    color: #082B4C; 
+    font-size: 21px; 
+    margin-top: 6px; 
+    overflow-wrap: anywhere; }
+.checkout-dato {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 14px 0;
+    border-bottom: 1px solid #F0EFEC;
+    font-size: 14px;
 }
-
-h1 {
-    text-align: center;
-    color: var(--dt-navy);
-    font-weight: 700;
-}
-
-.card {
-    border: none;
-    border-radius: 0.5rem;
-}
-
-.card-title {
-    color: var(--dt-navy);
-}
-
-.btn-primary {
-    background-color: var(--dt-navy);
-    border-color: var(--dt-navy);
-}
-
-.btn-primary:hover,
-.btn-primary:focus {
-    background-color: black;
-    border-color: black;
+.checkout-dato span { 
+    color: #687582; 
+    overflow-wrap: anywhere; }
+.checkout-dato strong { 
+    color: #082B4C; 
+    text-align: right; 
+    overflow-wrap: anywhere; }
+.checkout-requisito { 
+    display: flex; 
+    align-items: center; 
+    gap: 15px; 
+    padding: 16px; 
+    border: 1px solid; 
+    border-radius: 8px; 
+    margin-bottom: 12px; }
+.checkout-requisito i { 
+    font-size: 24px; 
+    flex-shrink: 0; }
+.checkout-requisito strong { 
+    display: block; 
+    font-size: 14px; }
+.checkout-requisito small { 
+    display: block; 
+    margin-top: 5px; 
+    font-size: 12px; }
+.checkout-valido { 
+    background: #F0F7F2; 
+    border-color: #D5E7DB; 
+    color: #287345; }
+.checkout-invalido { 
+    background: #FFF4F4; 
+    border-color: #EACCCC; 
+    color: #A12C2C; }
+.checkout-finanzas { 
+    border-top: 3px solid #D4A64E; }
+.checkout-finanzas .checkout-etiqueta { 
+    color: #96702F; }
+.checkout-finanzas h2 { 
+    margin-top: 15px; }
+.checkout-total { 
+    padding: 24px 0; }
+.checkout-total strong, .checkout-saldo strong { 
+    display: block; 
+    color: #082B4C; 
+    font-size: 30px; 
+    margin-top: 6px; }
+.checkout-saldo { 
+    border: 1px solid #E4DED4; }
+.checkout-nota { 
+    color: #687582; 
+    font-size: 13px; }
+.checkout-exito, .checkout-vacio { 
+    text-align: center; 
+    padding: 40px 20px; }
+.checkout-exito > i { 
+    color: #287345; 
+    font-size: 65px; }
+.checkout-vacio > i { 
+    color: #96702F; 
+    font-size: 55px; }
+.checkout-exito h3, .checkout-vacio h2 { 
+    margin: 20px 0; }
+.checkout-exito p, .checkout-vacio p { 
+    color: #687582; }
+@media (max-width: 575.98px) {
+    .checkout-panel { 
+        padding: 20px; }
+    .checkout-banner { 
+        padding: 25px 0; }
+    .checkout-panel h2 { 
+        font-size: 23px; }
+    .checkout-requisito { 
+        padding: 12px; }
+    .checkout-dato { 
+        gap: 10px; }
 }

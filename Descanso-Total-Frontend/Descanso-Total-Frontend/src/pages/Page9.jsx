@@ -4,6 +4,11 @@ import { api, detalle } from "../services/api";
 const moneda = valor =>
     "$" + Number(valor ?? 0).toLocaleString("es-CL");
 
+const formatoFecha = valor =>
+    valor
+        ? valor.substring(0, 10).split("-").reverse().join("-")
+        : "-";
+
 const hoy = () => {
 
     const fecha = new Date();
@@ -36,9 +41,7 @@ export default function Page9() {
         setError("");
 
         if (!valor.trim()) {
-
             setError("Ingresa el código de reserva.");
-
             return;
         }
 
@@ -46,7 +49,7 @@ export default function Page9() {
 
         try {
 
-            const encontrada = await detalle(valor);
+            const encontrada = await detalle(valor.trim());
 
             const [estadoPago, habitaciones] = await Promise.all([
 
@@ -79,9 +82,18 @@ export default function Page9() {
 
     useEffect(() => {
 
+        const link = document.createElement("link");
+
+        link.rel = "stylesheet";
+        link.href = "/styles/RF07-Check-in-estilos.css";
+
+        document.head.appendChild(link);
+
         if (codigo) {
             buscar(codigo);
         }
+
+        return () => link.remove();
 
     }, []);
 
@@ -112,6 +124,12 @@ export default function Page9() {
             return;
         }
 
+        if (!window.confirm(
+            "¿Deseas registrar el ingreso del huésped?"
+        )) {
+            return;
+        }
+
         setOcupado(true);
         setError("");
         setMensaje("");
@@ -119,9 +137,11 @@ export default function Page9() {
         try {
 
             const actualizada = await api(
+
                 "/reservas/" +
                 encodeURIComponent(reserva.codigo) +
                 "/estado/check-in",
+
                 "PUT"
             );
 
@@ -146,26 +166,71 @@ export default function Page9() {
         }
     }
 
+    const validaciones = [
+        [
+            "Reserva confirmada",
+            confirmada,
+            confirmada
+                ? "La reserva está autorizada."
+                : "La reserva debe estar confirmada."
+        ],
+        [
+            "Pago completo",
+            pagada,
+            pagada
+                ? "No existen saldos pendientes."
+                : "El huésped debe completar el pago."
+        ],
+        [
+            "Fecha de ingreso válida",
+            fechaValida,
+            fechaValida
+                ? "La fecha permite registrar el ingreso."
+                : "La fecha actual está fuera del período de estadía."
+        ],
+        [
+            "Habitación lista",
+            habitacionLista,
+            habitacionLista
+                ? "Disponible y con limpieza completada."
+                : "La habitación debe estar disponible y limpia."
+        ]
+    ];
+
     return (
+        <main className="hotel-checkin">
 
-        <main className="container py-4">
+            <section className="checkin-banner">
 
-            <h1>Check-in</h1>
+                <div className="container-fluid px-lg-5">
 
-            <p className="text-muted">
-                Valida la reserva y registra el ingreso del huésped.
-            </p>
+                    <span>PORTAL DEL PERSONAL · RECEPCIÓN</span>
 
-            <section className="card shadow-sm mb-4">
+                    <h1>Check-in</h1>
 
-                <div className="card-body">
+                    <p>
+                        Valida la reserva y registra
+                        el ingreso del huésped.
+                    </p>
+
+                </div>
+
+            </section>
+
+            <div className="container-fluid px-lg-5 checkin-contenido">
+
+                <section className="checkin-panel mb-4">
 
                     <form
                         className="row g-3 align-items-end"
                         onSubmit={e => {
 
                             e.preventDefault();
-                            buscar(codigo);
+
+                            if (!ocupado) {
+                                buscar(codigo);
+                            }
+
                         }}
                     >
 
@@ -178,22 +243,34 @@ export default function Page9() {
                                 Código de reserva
                             </label>
 
-                            <input
-                                id="codigoCheckin"
-                                className="form-control"
-                                value={codigo}
-                                onChange={e => {
+                            <div className="input-group">
 
-                                    setCodigo(e.target.value);
-                                    setReserva(null);
-                                    setPagos(null);
-                                    setHabitacion(null);
-                                    setError("");
-                                    setMensaje("");
-                                }}
-                                disabled={ocupado}
-                                required
-                            />
+                                <span className="input-group-text">
+
+                                    <i className="bi bi-search"></i>
+
+                                </span>
+
+                                <input
+                                    id="codigoCheckin"
+                                    className="form-control"
+                                    value={codigo}
+                                    placeholder="DT-XXXXXXXX"
+                                    onChange={e => {
+
+                                        setCodigo(e.target.value);
+                                        setReserva(null);
+                                        setPagos(null);
+                                        setHabitacion(null);
+                                        setError("");
+                                        setMensaje("");
+
+                                    }}
+                                    disabled={ocupado}
+                                    required
+                                />
+
+                            </div>
 
                         </div>
 
@@ -201,147 +278,276 @@ export default function Page9() {
 
                             <button
                                 type="submit"
-                                className="btn btn-primary w-100"
+                                className="btn btn-dorado w-100"
                                 disabled={ocupado}
                             >
-                                Buscar reserva
+
+                                <i className="bi bi-search me-2"></i>
+
+                                {ocupado
+                                    ? "Procesando..."
+                                    : "Buscar reserva"}
+
                             </button>
 
                         </div>
 
                     </form>
 
-                </div>
+                </section>
 
-            </section>
+                {error && (
 
-            {error && (
+                    <div
+                        className="alert alert-danger"
+                        role="alert"
+                    >
+                        {error}
+                    </div>
 
-                <div className="alert alert-danger" role="alert">
-                    {error}
-                </div>
-            )}
+                )}
 
-            {mensaje && (
+                {mensaje && (
 
-                <div className="alert alert-success" role="status">
-                    {mensaje}
-                </div>
-            )}
+                    <div
+                        className="alert alert-success"
+                        role="status"
+                    >
 
-            {reserva && (
+                        <i className="bi bi-check-circle me-2"></i>
 
-                <div className="row g-4">
-
-                    <div className="col-lg-6">
-
-                        <section className="card shadow-sm h-100">
-
-                            <div className="card-body">
-
-                                <h3>Datos de la reserva</h3>
-
-                                <hr />
-
-                                <p>
-                                    <strong>Código: </strong>
-                                    {reserva.codigo}
-                                </p>
-
-                                <p>
-                                    <strong>Huésped: </strong>
-                                    {reserva.nombre} {reserva.apellido}
-                                </p>
-
-                                <p>
-                                    <strong>RUT: </strong>
-                                    {reserva.rut}
-                                </p>
-
-                                <p>
-                                    <strong>Habitación: </strong>
-                                    {reserva.habitacion}
-                                </p>
-
-                                <p>
-                                    <strong>Número de habitación: </strong>
-                                    {habitacion?.codigo || "No disponible"}
-                                </p>
-
-                                <p>
-                                    <strong>Entrada: </strong>
-                                    {reserva.entrada}
-                                </p>
-
-                                <p>
-                                    <strong>Salida: </strong>
-                                    {reserva.salida}
-                                </p>
-
-                                <p>
-                                    <strong>Huéspedes: </strong>
-                                    {reserva.huespedes}
-                                </p>
-
-                                <p>
-                                    <strong>Estado: </strong>
-                                    {reserva.estado}
-                                </p>
-
-                            </div>
-
-                        </section>
+                        {mensaje}
 
                     </div>
 
-                    <div className="col-lg-6">
+                )}
 
-                        <section className="card shadow-sm h-100">
+                {!reserva && !ocupado && !error && (
 
-                            <div className="card-body">
+                    <section className="checkin-panel checkin-vacio">
 
-                                <h3>Validación de ingreso</h3>
+                        <i className="bi bi-door-open"></i>
 
-                                <hr />
+                        <h2>Registrar ingreso</h2>
 
-                                {reserva.estado !== "Check-in" ? (
+                        <p>
+                            Consulta una reserva para verificar
+                            los requisitos de check-in.
+                        </p>
+
+                    </section>
+
+                )}
+
+                {reserva && (
+
+                    <div className="row g-4">
+
+                        <div className="col-lg-6">
+
+                            <section className="checkin-panel h-100">
+
+                                <h2>
+
+                                    <i className="bi bi-person me-2"></i>
+
+                                    Datos de la reserva
+
+                                </h2>
+
+                                <div className="checkin-codigo">
+
+                                    <span>Código de reserva</span>
+
+                                    <strong>{reserva.codigo}</strong>
+
+                                </div>
+
+                                {[
+                                    ["Huésped", reserva.nombre + " " + reserva.apellido],
+                                    ["RUT", reserva.rut],
+                                    ["Habitación", reserva.habitacion],
+                                    ["Código de habitación", habitacion?.codigo || "No disponible"],
+                                    ["Entrada", formatoFecha(reserva.entrada)],
+                                    ["Salida", formatoFecha(reserva.salida)],
+                                    ["Huéspedes", reserva.huespedes],
+                                    ["Estado de reserva", reserva.estado]
+                                ].map(([titulo, valor]) => (
+
+                                    <div
+                                        className="checkin-dato"
+                                        key={titulo}
+                                    >
+
+                                        <span>{titulo}</span>
+
+                                        <strong>{valor}</strong>
+
+                                    </div>
+
+                                ))}
+
+                                <div className="checkin-habitacion">
+
+                                    <h3>
+
+                                        <i className="bi bi-door-closed me-2"></i>
+
+                                        Estado de habitación
+
+                                    </h3>
+
+                                    <div className="checkin-dato">
+
+                                        <span>Disponibilidad</span>
+
+                                        <strong>
+
+                                            {habitacion?.estado ||
+                                                "No disponible"}
+
+                                        </strong>
+
+                                    </div>
+
+                                    <div className="checkin-dato">
+
+                                        <span>Limpieza</span>
+
+                                        <strong>
+
+                                            {habitacion?.limpieza ||
+                                                "No disponible"}
+
+                                        </strong>
+
+                                    </div>
+
+                                </div>
+
+                            </section>
+
+                        </div>
+
+                        <div className="col-lg-6">
+
+                            <section className="checkin-panel checkin-validacion h-100">
+
+                                <h2>
+
+                                    <i className="bi bi-clipboard-check me-2"></i>
+
+                                    Validación de ingreso
+
+                                </h2>
+
+                                {reserva.estado === "Check-in" ? (
+
+                                    <div className="checkin-exito">
+
+                                        <i className="bi bi-check-circle-fill"></i>
+
+                                        <h3>Check-in registrado</h3>
+
+                                        <p>
+
+                                            El huésped ya tiene registrado
+                                            su ingreso al hotel.
+
+                                        </p>
+
+                                        <a
+                                            href="/rf06-gestionar-reservas"
+                                            className="btn btn-outline-primary"
+                                        >
+
+                                            Volver a gestión de reservas
+
+                                        </a>
+
+                                    </div>
+
+                                ) : (
 
                                     <>
 
-                                        {[
-                                            ["Reserva confirmada", confirmada],
-                                            ["Pago completo", pagada],
-                                            ["Fecha de ingreso válida", fechaValida],
-                                            ["Habitación lista", habitacionLista]
-                                        ].map(([titulo, valido]) => (
+                                        {validaciones.map(
+                                            ([titulo, valido, descripcion]) => (
 
-                                            <p key={titulo}>
+                                                <div
+                                                    className={
+                                                        "checkin-requisito " +
+                                                        (valido
+                                                            ? "checkin-valido"
+                                                            : "checkin-invalido")
+                                                    }
+                                                    key={titulo}
+                                                >
 
-                                                <i className={
-                                                    valido
-                                                        ? "bi bi-check-circle-fill text-success me-2"
-                                                        : "bi bi-x-circle-fill text-danger me-2"
-                                                }></i>
+                                                    <i className={
+                                                        valido
+                                                            ? "bi bi-check-circle-fill"
+                                                            : "bi bi-x-circle-fill"
+                                                    }></i>
 
-                                                {titulo}
+                                                    <div>
 
-                                            </p>
+                                                        <strong>{titulo}</strong>
 
-                                        ))}
+                                                        <small>
+                                                            {descripcion}
+                                                        </small>
 
-                                        <hr />
+                                                    </div>
 
-                                        <p>
-                                            Total: {moneda(pagos?.total)}
-                                        </p>
+                                                </div>
 
-                                        <p>
-                                            Monto pagado: {moneda(pagos?.pagado)}
-                                        </p>
+                                            )
+                                        )}
 
-                                        <h4>
-                                            Saldo pendiente: {moneda(pagos?.saldo)}
-                                        </h4>
+                                        <div className="checkin-finanzas">
+
+                                            <div className="checkin-dato">
+
+                                                <span>Total reserva</span>
+
+                                                <strong>
+
+                                                    {moneda(pagos?.total)}
+
+                                                </strong>
+
+                                            </div>
+
+                                            <div className="checkin-dato">
+
+                                                <span>Monto pagado neto</span>
+
+                                                <strong className="text-success">
+
+                                                    {moneda(pagos?.pagado)}
+
+                                                </strong>
+
+                                            </div>
+
+                                            <div className="checkin-saldo">
+
+                                                <span>Saldo pendiente</span>
+
+                                                <strong className={
+                                                    pagada
+                                                        ? "text-success"
+                                                        : "text-danger"
+                                                }>
+
+                                                    {moneda(pagos?.saldo)}
+
+                                                </strong>
+
+                                            </div>
+
+                                        </div>
 
                                         {pagos?.saldo > 0 && (
 
@@ -350,51 +556,80 @@ export default function Page9() {
                                                     "/rf03-estado-de-reserva?codigo=" +
                                                     encodeURIComponent(reserva.codigo)
                                                 }
-                                                className="btn btn-outline-primary mt-2"
+                                                className="btn btn-outline-primary w-100 mt-3"
                                             >
+
+                                                <i className="bi bi-credit-card me-2"></i>
+
                                                 Ver detalle y pagos
+
                                             </a>
+
+                                        )}
+
+                                        {puedeRegistrar ? (
+
+                                            <div className="alert alert-success mt-3">
+
+                                                Todos los requisitos
+                                                de ingreso se cumplen.
+
+                                            </div>
+
+                                        ) : (
+
+                                            <div className="alert alert-warning mt-3">
+
+                                                Debes cumplir todos los
+                                                requisitos antes de registrar
+                                                el check-in.
+
+                                            </div>
 
                                         )}
 
                                         <button
                                             type="button"
-                                            className="btn btn-success w-100 mt-3"
+                                            className="btn btn-dorado w-100"
                                             onClick={registrarCheckin}
                                             disabled={
-                                                ocupado || !puedeRegistrar
+                                                ocupado ||
+                                                !puedeRegistrar
                                             }
                                         >
-                                            Registrar check-in
+
+                                            <i className="bi bi-box-arrow-in-right me-2"></i>
+
+                                            {ocupado
+                                                ? "Procesando..."
+                                                : "Registrar check-in"}
+
                                         </button>
 
                                     </>
 
-                                ) : (
-
-                                    <div className="alert alert-success">
-                                        El huésped ya tiene registrado
-                                        su check-in.
-                                    </div>
-
                                 )}
 
-                            </div>
+                            </section>
 
-                        </section>
+                        </div>
 
                     </div>
 
-                </div>
+                )}
 
-            )}
+                <a
+                    href="/rf06-gestionar-reservas"
+                    className="btn btn-outline-primary mt-4"
+                >
 
-            <a
-                href="/rf06-gestionar-reservas"
-                className="btn btn-outline-secondary mt-4"
-            >
-                Volver a reservas
-            </a>
+                    <i className="bi bi-arrow-left me-2"></i>
+
+                    Volver a reservas
+
+                </a>
+
+            </div>
 
         </main>
     );

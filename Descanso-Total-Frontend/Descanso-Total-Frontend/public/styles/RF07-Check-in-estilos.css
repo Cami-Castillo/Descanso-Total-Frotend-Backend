@@ -1,51 +1,272 @@
-.logo {
+.hotel-checkin {
+    background-color: #F8F5F0;
+    min-height: 80vh;
+}
+
+.checkin-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    padding: 32px 0;
+    border-bottom: 2px solid #D4A64E;
+}
+
+.checkin-banner span {
+    color: #E5C581;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+}
+
+.checkin-banner h1 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 4vw, 2.7rem);
+    font-weight: 500;
+    margin: 10px 0;
+}
+
+.checkin-banner p {
+    color: #E0E7EE;
+    font-size: 14px;
+    margin-bottom: 0;
+}
+
+.checkin-contenido {
+    padding-top: 32px;
+    padding-bottom: 50px;
+}
+
+.checkin-panel {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 30px;
+}
+
+.checkin-panel h2 {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-size: 26px;
+    font-weight: 500;
+    margin-bottom: 25px;
+}
+
+.checkin-panel h2 i {
+    color: #96702F;
+    font-size: 23px;
+}
+
+.hotel-checkin .form-label {
+    color: #082B4C;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.hotel-checkin .form-control {
+    min-height: 44px;
+    background-color: #FCFBF9;
+}
+
+.hotel-checkin .input-group-text {
+    color: #96702F;
+    background-color: #F8F5F0;
+}
+
+.hotel-checkin .btn {
+    border-radius: 8px;
+    padding: 11px 20px;
+}
+
+.checkin-codigo {
+    background-color: #F8F5F0;
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 20px;
+}
+
+.checkin-codigo span {
+    color: #687582;
+    font-size: 13px;
     display: block;
-    width: 230px;
-    max-width: 100%;
-    height: auto;
 }
 
-:root{
-    --dt-navy: #0b2d48;
-    --dt-gold: #bd902f;
+.checkin-codigo strong {
+    color: #082B4C;
+    font-size: 21px;
+    display: block;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
 }
 
-.navbar-brand {
-    color: var(--dt-navy);
-    font-weight: 700;
+.checkin-dato {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 14px 0;
+    border-bottom: 1px solid #F0EFEC;
+    font-size: 14px;
 }
 
-.nav-link{
-    color: var(--dt-navy);
+.checkin-dato span {
+    color: #687582;
 }
 
-.nav-link:hover,
-.nav-link.active{
-    color: var(--dt-gold);
+.checkin-dato strong {
+    color: #082B4C;
+    text-align: right;
+    overflow-wrap: anywhere;
 }
 
-h1 {
-    color: var(--dt-navy);
-    font-weight: 700;
+.checkin-habitacion {
+    background-color: #F8F5F0;
+    border: 1px solid #E4DED4;
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 25px;
+}
+
+.checkin-habitacion h3 {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-size: 22px;
+    margin-bottom: 12px;
+}
+
+.checkin-habitacion h3 i {
+    color: #96702F;
+}
+
+.checkin-habitacion .checkin-dato:last-child {
+    border-bottom: none;
+}
+
+.checkin-validacion {
+    border-top: 3px solid #D4A64E;
+}
+
+.checkin-requisito {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 16px;
+    border: 1px solid #DEDCD7;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.checkin-requisito > i {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.checkin-requisito strong {
+    font-size: 14px;
+    display: block;
+}
+
+.checkin-requisito small {
+    display: block;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.checkin-valido {
+    background-color: #F0F7F2;
+    border-color: #D5E7DB;
+    color: #287345;
+}
+
+.checkin-invalido {
+    background-color: #FFF4F4;
+    border-color: #EACCCC;
+    color: #A12C2C;
+}
+
+.checkin-finanzas {
+    margin-top: 25px;
+}
+
+.checkin-saldo {
+    background-color: #F8F5F0;
+    border: 1px solid #E4DED4;
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.checkin-saldo span {
+    color: #687582;
+    display: block;
+    font-size: 14px;
+}
+
+.checkin-saldo strong {
+    display: block;
+    font-size: 30px;
+    margin-top: 6px;
+}
+
+.checkin-exito {
     text-align: center;
+    padding: 40px 20px;
 }
 
-.card {
-    border: none;
-    border-radius: 0.5rem;
+.checkin-exito > i {
+    color: #287345;
+    font-size: 70px;
 }
 
-.card-title{
-    color: var(--dt-navy);
+.checkin-exito h3 {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-size: 28px;
+    margin: 20px 0;
 }
 
-.btn-primary{
-    background-color: var(--dt-navy);
+.checkin-exito p {
+    color: #687582;
+    margin-bottom: 25px;
 }
 
-.btn-primary:hover,
-.btn-primary:focus{
-    background-color: black;
-    border-color: black;
+.checkin-vacio {
+    text-align: center;
+    padding: 55px 25px;
+}
+
+.checkin-vacio > i {
+    color: #96702F;
+    font-size: 55px;
+}
+
+.checkin-vacio h2 {
+    margin-top: 20px;
+}
+
+.checkin-vacio p {
+    color: #687582;
+    margin-bottom: 0;
+}
+
+@media (max-width: 575.98px) {
+
+    .checkin-panel {
+        padding: 20px;
+    }
+
+    .checkin-banner {
+        padding: 25px 0;
+    }
+
+    .checkin-panel h2 {
+        font-size: 23px;
+    }
+
+    .checkin-requisito {
+        padding: 12px;
+    }
+
+    .checkin-dato {
+        gap: 10px;
+    }
 
 }

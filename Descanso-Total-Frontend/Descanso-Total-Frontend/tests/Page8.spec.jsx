@@ -32,6 +32,7 @@ describe("Page8 - Gestión de reservas", () => {
     beforeEach(async () => {
 
         vi.resetAllMocks();
+        vi.spyOn(window, "confirm").mockReturnValue(true);
 
         reservasPrueba = [
             {
@@ -56,6 +57,7 @@ describe("Page8 - Gestión de reservas", () => {
 
         api.mockImplementation(async (ruta, metodo = "GET") => {
 
+            if (ruta === "/alertas") return [];
             if (ruta === "/reservas" && metodo === "GET") {
                 return reservasPrueba;
             }
@@ -174,7 +176,8 @@ describe("Page8 - Gestión de reservas", () => {
 
             api.mockImplementation(async (ruta, metodo = "GET") => {
 
-                if (ruta === "/reservas" && metodo === "GET") {
+                if (ruta === "/alertas") return [];
+            if (ruta === "/reservas" && metodo === "GET") {
                     return reservasPrueba;
                 }
 
@@ -204,7 +207,8 @@ describe("Page8 - Gestión de reservas", () => {
 
             expect(solicitada.estado).toBe("Solicitada");
 
-            expect(contenedor.textContent).toContain(mensaje);
+            expect(api).toHaveBeenCalledWith("/reservas/DT-001/estado/confirmar", "PUT");
+            expect(contenedor.querySelector("button.btn-success")).not.toBeNull();
         }
     );
 

@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import Navbar from '../src/components/Navbar.jsx';
 
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
 describe('Componente Navbar', () => {
   let contenedor;
   let root;
@@ -24,7 +26,7 @@ describe('Componente Navbar', () => {
 
   it('muestra los enlaces de navegación', async () => {
     await act(async () => {
-      root.render(<Navbar />);
+      root.render(<Navbar user={{nombre: "Ana", rol: "CLIENTE"}} />);
     });
 
     expect(contenedor.textContent).toContain('Inicio');
@@ -32,13 +34,13 @@ describe('Componente Navbar', () => {
     expect(contenedor.textContent).toContain('Reservar');
   });
 
-  it('abre el menú Mi reserva al hacer clic', async () => {
+  it('abre el menú Mi cuenta al hacer clic', async () => {
     await act(async () => {
-      root.render(<Navbar />);
+      root.render(<Navbar user={{nombre: "Ana", rol: "CLIENTE"}} />);
     });
 
     const boton = contenedor.querySelector(
-      'button[aria-controls="menuReserva"]'
+      'button[aria-controls="menuCuenta"]'
     );
 
     await act(async () => {
@@ -47,17 +49,17 @@ describe('Componente Navbar', () => {
 
     expect(boton.getAttribute('aria-expanded')).toBe('true');
     expect(
-      contenedor.querySelector('#menuReserva').classList.contains('show')
+      contenedor.querySelector('#menuCuenta').classList.contains('show')
     ).toBe(true);
   });
 
-  it('cierra el menú Mi reserva al hacer otro clic', async () => {
+  it('cierra el menú Mi cuenta al hacer otro clic', async () => {
     await act(async () => {
-      root.render(<Navbar />);
+      root.render(<Navbar user={{nombre: "Ana", rol: "CLIENTE"}} />);
     });
 
     const boton = contenedor.querySelector(
-      'button[aria-controls="menuReserva"]'
+      'button[aria-controls="menuCuenta"]'
     );
 
     await act(async () => {
@@ -72,13 +74,13 @@ describe('Componente Navbar', () => {
 
     expect(boton.getAttribute('aria-expanded')).toBe('false');
     expect(
-      contenedor.querySelector('#menuReserva').classList.contains('show')
+      contenedor.querySelector('#menuCuenta').classList.contains('show')
     ).toBe(false);
   });
 
   it('abre el menú principal al presionar el botón móvil', async () => {
     await act(async () => {
-      root.render(<Navbar />);
+      root.render(<Navbar user={{nombre: "Ana", rol: "CLIENTE"}} />);
     });
 
     const boton = contenedor.querySelector('.navbar-toggler');
@@ -97,11 +99,11 @@ describe('Componente Navbar', () => {
     
     it('cierra los menús al seleccionar un enlace', async () => {
     await act(async () => {
-        root.render(<Navbar />);
+        root.render(<Navbar user={{nombre: "Ana", rol: "CLIENTE"}} />);
     });
 
     const boton = contenedor.querySelector(
-        'button[aria-controls="menuReserva"]'
+        'button[aria-controls="menuCuenta"]'
     );
 
     await act(async () => {
@@ -111,7 +113,7 @@ describe('Componente Navbar', () => {
     expect(boton.getAttribute('aria-expanded')).toBe('true');
 
     const enlace = contenedor.querySelector(
-        'a[href="/rf03-estado-de-reserva"]'
+        'a[href="/mi-cuenta"]'
     );
 
     const evitarNavegacion = (evento) => evento.preventDefault();

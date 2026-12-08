@@ -1,0 +1,283 @@
+.hotel-mis-reservas {
+    background-color: #F8F5F0;
+    min-height: 75vh;
+}
+
+.mis-reservas-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    padding: 50px 20px;
+    text-align: center;
+    border-bottom: 2px solid #D4A64E;
+}
+
+.mis-reservas-banner > span {
+    color: #E5C581;
+    font-size: 12px;
+    letter-spacing: 3px;
+    font-weight: 600;
+}
+
+.mis-reservas-banner h1 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 500;
+    margin: 15px 0;
+}
+
+.mis-reservas-banner p {
+    color: #FFFFFF;
+    margin-bottom: 0;
+}
+
+.mis-reservas-contenido {
+    padding-top: 40px;
+    padding-bottom: 60px;
+}
+
+.mis-indicador {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 100%;
+}
+
+.mis-indicador-icono {
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    background-color: #F8F5F0;
+    border-radius: 12px;
+    color: #96702F;
+    font-size: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mis-indicador strong {
+    display: block;
+    color: #082B4C;
+    font-size: 32px;
+    line-height: 1.2;
+}
+
+.mis-indicador span {
+    color: #687582;
+    font-size: 14px;
+}
+
+.mis-reservas-filtros {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 35px;
+}
+
+.hotel-mis-reservas .form-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.hotel-mis-reservas .form-select {
+    min-height: 46px;
+    background-color: #FCFBF9;
+}
+
+.hotel-mis-reservas .btn {
+    border-radius: 30px;
+    padding: 11px 22px;
+}
+
+.mis-reservas-titulo {
+    font-family: Georgia, serif;
+    font-weight: 500;
+    font-size: 30px;
+    color: #082B4C;
+    margin-bottom: 0;
+}
+
+.mis-reserva-tarjeta {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s;
+}
+
+.mis-reserva-tarjeta:hover {
+    border-color: #D4A64E;
+}
+
+.mis-reserva-tarjeta > img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    display: block;
+}
+
+.mis-reserva-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.mis-reserva-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.mis-reserva-encabezado small {
+    color: #687582;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.mis-reserva-estado {
+    display: inline-block;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    background-color: #EDF0F2;
+    color: #46515D;
+}
+
+.mis-solicitada {
+    background-color: #FFF2D7;
+    color: #805D25;
+}
+
+.mis-confirmada {
+    background-color: #E4F3E9;
+    color: #287345;
+}
+
+.mis-cancelada {
+    background-color: #FBE7E7;
+    color: #A12C2C;
+}
+
+.mis-checkin {
+    background-color: #E3EEF9;
+    color: #163D63;
+}
+
+.mis-checkout {
+    background-color: #EDF0F2;
+    color: #46515D;
+}
+
+.mis-reserva-body h3 {
+    font-family: Georgia, serif;
+    color: #082B4C;
+    font-size: 25px;
+    font-weight: 500;
+    margin-bottom: 18px;
+}
+
+.mis-reserva-dato {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #F0EFEC;
+    font-size: 14px;
+}
+
+.mis-reserva-dato span {
+    color: #687582;
+}
+
+.mis-reserva-dato i {
+    color: #96702F;
+}
+
+.mis-reserva-dato strong {
+    color: #082B4C;
+    text-align: right;
+}
+
+.mis-reserva-total {
+    background-color: #F8F5F0;
+    border-radius: 8px;
+    padding: 18px;
+    margin-top: 22px;
+}
+
+.mis-reserva-total span {
+    display: block;
+    color: #687582;
+    font-size: 13px;
+}
+
+.mis-reserva-total strong {
+    display: block;
+    color: #082B4C;
+    font-size: 27px;
+    margin-top: 5px;
+}
+
+.mis-reservas-vacio {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 55px 25px;
+    text-align: center;
+}
+
+.mis-reservas-vacio > i {
+    color: #96702F;
+    font-size: 55px;
+}
+
+.mis-reservas-vacio h2 {
+    font-family: Georgia, serif;
+    color: #082B4C;
+    margin-top: 20px;
+    margin-bottom: 15px;
+}
+
+.mis-reservas-vacio p {
+    color: #687582;
+}
+
+@media (max-width: 575.98px) {
+
+    .mis-reservas-contenido {
+        padding-top: 25px;
+    }
+
+    .mis-indicador,
+    .mis-reservas-filtros,
+    .mis-reserva-body {
+        padding: 20px;
+    }
+
+    .mis-reservas-filtros .btn {
+        width: 100%;
+    }
+
+    .mis-reserva-tarjeta > img {
+        height: 200px;
+    }
+
+    .mis-reservas-titulo {
+        font-size: 26px;
+    }
+
+}

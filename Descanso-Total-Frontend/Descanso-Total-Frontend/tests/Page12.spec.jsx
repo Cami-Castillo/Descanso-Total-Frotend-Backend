@@ -57,6 +57,13 @@ describe("Page12 - Reportes", () => {
 
         api.mockImplementation(async (ruta, metodo = "GET") => {
 
+            if (ruta === "/reportes/resumen") return {
+                habitaciones: {total:80, disponibles:78, ocupadas:2, enLimpieza:0, porcentajeOcupacion:2.5},
+                reservas: {total:2, solicitadas:0, confirmadas:1, canceladas:1, checkIn:0, checkOut:0},
+                finanzas: {ingresos:100000, devoluciones:0, ingresosNetos:100000, cantidadPagos:1, cantidadDevoluciones:0},
+                limpieza: {pendientes:0, enProceso:0, completadas:80},
+                novedades: {total:0, pendientes:0, resueltas:0}
+            };
             if (ruta === "/reportes" && metodo === "GET") {
                 return reservasPrueba.map(r => ({ ...r }));
             }
@@ -72,6 +79,9 @@ describe("Page12 - Reportes", () => {
 
         await act(async () => {
             root.render(<Page12 />);
+        });
+        await act(async () => {
+            [...contenedor.querySelectorAll("button")].find(b => b.textContent.trim() === "Reservas").click();
         });
     });
 
@@ -107,11 +117,11 @@ describe("Page12 - Reportes", () => {
     it("muestra un error si no se seleccionan fechas", async () => {
 
         const boton = contenedor.querySelector(
-            "button.btn-primary"
+            "form button[type=submit]"
         );
 
         await act(async () => {
-            boton.click();
+            boton.closest("form").dispatchEvent(new Event("submit", {bubbles:true, cancelable:true}));
         });
 
         expect(contenedor.textContent).toContain(
@@ -145,8 +155,8 @@ describe("Page12 - Reportes", () => {
         await act(async () => {
 
             contenedor.querySelector(
-                "button.btn-primary"
-            ).click();
+                "form button[type=submit]"
+            ).closest("form").dispatchEvent(new Event("submit", {bubbles:true, cancelable:true}));
         });
 
         expect(
@@ -179,8 +189,8 @@ describe("Page12 - Reportes", () => {
         await act(async () => {
 
             contenedor.querySelector(
-                "button.btn-primary"
-            ).click();
+                "form button[type=submit]"
+            ).closest("form").dispatchEvent(new Event("submit", {bubbles:true, cancelable:true}));
         });
 
         expect(contenedor.textContent).toContain(

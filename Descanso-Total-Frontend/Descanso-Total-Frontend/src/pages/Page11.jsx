@@ -4,6 +4,9 @@ import { api, detalle } from "../services/api";
 const moneda = valor =>
     "$" + Number(valor ?? 0).toLocaleString("es-CL");
 
+const formatoFecha = valor =>
+    valor ? valor.substring(0, 10).split("-").reverse().join("-") : "-";
+
 const hoy = () => {
 
     const fecha = new Date();
@@ -62,7 +65,7 @@ export default function Page11() {
 
         try {
 
-            await cargar(valor);
+            await cargar(valor.trim());
 
         } catch (e) {
 
@@ -76,9 +79,16 @@ export default function Page11() {
 
     useEffect(() => {
 
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/styles/RF09-Check-out y cobro-estilos.css";
+        document.head.appendChild(link);
+
         if (codigo) {
             buscar(codigo);
         }
+
+        return () => link.remove();
 
     }, []);
 
@@ -183,349 +193,156 @@ export default function Page11() {
         }
     }
 
+    const validaciones = [
+        ["Check-in registrado", tieneCheckin, "El huésped debe haber registrado su ingreso."],
+        ["Fecha de salida válida", fechaValida, "La fecha actual debe ser igual o posterior a la salida programada."],
+        ["Sin saldo pendiente", sinSaldo, "Todos los cobros deben estar pagados."]
+    ];
+
     return (
-
-        <main className="container py-4">
-
-            <h1>Check-out y cobros</h1>
-
-            <p className="text-muted">
-                Revisa los cobros de la estadía y registra
-                la salida del huésped.
-            </p>
-
-            <section className="card shadow-sm mb-4">
-
-                <div className="card-body">
-
-                    <form
-                        className="row g-3 align-items-end"
-                        onSubmit={e => {
-
-                            e.preventDefault();
-                            buscar(codigo);
-                        }}
-                    >
-
-                        <div className="col-md-8">
-
-                            <label
-                                htmlFor="codigoCheckout"
-                                className="form-label"
-                            >
-                                Código de reserva
-                            </label>
-
-                            <input
-                                id="codigoCheckout"
-                                className="form-control"
-                                value={codigo}
-                                onChange={e => {
-
-                                    setCodigo(e.target.value);
-                                    setReserva(null);
-                                    setPagos(null);
-                                    setError("");
-                                    setMensaje("");
-                                }}
-                                disabled={ocupado}
-                                required
-                            />
-
-                        </div>
-
-                        <div className="col-md-4">
-
-                            <button
-                                type="submit"
-                                className="btn btn-primary w-100"
-                                disabled={ocupado}
-                            >
-                                Buscar reserva
-                            </button>
-
-                        </div>
-
-                    </form>
-
+        <main className="hotel-checkout">
+            <section className="checkout-banner">
+                <div className="container-fluid px-lg-5">
+                    <span>PORTAL DEL PERSONAL · RECEPCIÓN</span>
+                    <h1>Check-out y cobros</h1>
+                    <p>Revisa los cobros de la estadía y registra la salida del huésped.</p>
                 </div>
-
             </section>
 
-            {error && (
-
-                <div className="alert alert-danger" role="alert">
-                    {error}
-                </div>
-
-            )}
-
-            {mensaje && (
-
-                <div className="alert alert-success" role="status">
-                    {mensaje}
-                </div>
-
-            )}
-
-            {reserva && (
-
-                <div className="row g-4">
-
-                    <div className="col-lg-5">
-
-                        <section className="card shadow-sm h-100">
-
-                            <div className="card-body">
-
-                                <h3>Datos de la estadía</h3>
-
-                                <hr />
-
-                                <p>
-                                    <strong>Reserva: </strong>
-                                    {reserva.codigo}
-                                </p>
-
-                                <p>
-                                    <strong>Huésped: </strong>
-                                    {reserva.nombre} {reserva.apellido}
-                                </p>
-
-                                <p>
-                                    <strong>Habitación: </strong>
-                                    {reserva.habitacion}
-                                </p>
-
-                                <p>
-                                    <strong>Entrada: </strong>
-                                    {reserva.entrada}
-                                </p>
-
-                                <p>
-                                    <strong>Salida: </strong>
-                                    {reserva.salida}
-                                </p>
-
-                                <p>
-                                    <strong>Noches: </strong>
-                                    {reserva.noches}
-                                </p>
-
-                                <p>
-                                    <strong>Estado: </strong>
-                                    {reserva.estado}
-                                </p>
-
+            <div className="container-fluid px-lg-5 checkout-contenido">
+                <section className="checkout-panel mb-4">
+                    <form className="row g-3 align-items-end" onSubmit={e => {
+                        e.preventDefault();
+                        if (!ocupado) buscar(codigo);
+                    }}>
+                        <div className="col-md-8">
+                            <label htmlFor="codigoCheckout" className="form-label">Código de reserva</label>
+                            <div className="input-group">
+                                <span className="input-group-text"><i className="bi bi-search"></i></span>
+                                <input id="codigoCheckout" className="form-control" value={codigo}
+                                    placeholder="DT-XXXXXXXX" disabled={ocupado} required
+                                    onChange={e => {
+                                        setCodigo(e.target.value);
+                                        setReserva(null);
+                                        setPagos(null);
+                                        setError("");
+                                        setMensaje("");
+                                    }} />
                             </div>
+                        </div>
+                        <div className="col-md-4">
+                            <button type="submit" className="btn btn-dorado w-100" disabled={ocupado}>
+                                <i className="bi bi-search me-2"></i>
+                                {ocupado ? "Procesando..." : "Buscar reserva"}
+                            </button>
+                        </div>
+                    </form>
+                </section>
 
-                        </section>
+                {error && <div className="alert alert-danger" role="alert">{error}</div>}
+                {mensaje && <div className="alert alert-success" role="status">{mensaje}</div>}
 
-                    </div>
-
-                    <div className="col-lg-7">
-
-                        <section className="card shadow-sm h-100">
-
-                            <div className="card-body">
-
-                                <h3>Resumen de cobros</h3>
-
-                                <hr />
-
-                                <div className="d-flex justify-content-between mb-3">
-
-                                    <span>
-                                        Alojamiento
-                                    </span>
-
-                                    <strong>
-                                        {moneda(
-                                            reserva.noches *
-                                            reserva.precio
-                                        )}
-                                    </strong>
-
-                                </div>
-
-                                {(reserva.servicios || []).map(servicio => (
-
-                                    <div
-                                        className="d-flex justify-content-between mb-2"
-                                        key={servicio.nombre}
-                                    >
-
-                                        <span>
-                                            {servicio.nombre}
-                                            {" × "}
-                                            {servicio.cantidad}
-                                        </span>
-
-                                        <strong>
-                                            {moneda(servicio.subtotal)}
-                                        </strong>
-
-                                    </div>
-
-                                ))}
-
-                                <hr />
-
-                                <div className="d-flex justify-content-between mb-3">
-
-                                    <strong>
-                                        Total estadía
-                                    </strong>
-
-                                    <strong>
-                                        {moneda(reserva.total)}
-                                    </strong>
-
-                                </div>
-
-                                {pagos && (
-
-                                    <>
-
-                                        <div className="d-flex justify-content-between mb-3">
-
-                                            <span>
-                                                Monto pagado
-                                            </span>
-
-                                            <strong className="text-success">
-                                                {moneda(pagos.pagado)}
-                                            </strong>
-
-                                        </div>
-
-                                        <div className="border rounded p-3 mb-4">
-
-                                            <p className="mb-1">
-                                                Saldo pendiente
-                                            </p>
-
-                                            <h3 className={
-                                                pagos.saldo > 0
-                                                    ? "text-primary mb-0"
-                                                    : "text-success mb-0"
-                                            }>
-                                                {moneda(pagos.saldo)}
-                                            </h3>
-
-                                        </div>
-
-                                        {tieneCheckin && pagos.saldo > 0 && (
-
-                                            <>
-
-                                                <p className="text-muted">
-                                                    Pago simulado.
-                                                    No corresponde a un
-                                                    cobro bancario real.
-                                                </p>
-
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-primary w-100 mb-3"
-                                                    onClick={cobrar}
-                                                    disabled={ocupado}
-                                                >
-                                                    Registrar pago de
-                                                    {" "}
-                                                    {moneda(pagos.saldo)}
-                                                </button>
-
-                                            </>
-
-                                        )}
-
-                                    </>
-
-                                )}
-
-                                {reserva.estado === "Check-out" ? (
-
-                                    <div className="alert alert-success">
-                                        La salida del huésped ya fue registrada.
-                                    </div>
-
-                                ) : (
-
-                                    <>
-
-                                        <h4>Validación de salida</h4>
-
-                                        {[
-                                            ["Check-in registrado", tieneCheckin],
-                                            ["Fecha de salida válida", fechaValida],
-                                            ["Sin saldo pendiente", sinSaldo]
-                                        ].map(([titulo, valido]) => (
-
-                                            <p key={titulo}>
-
-                                                <i className={
-                                                    valido
-                                                        ? "bi bi-check-circle-fill text-success me-2"
-                                                        : "bi bi-x-circle-fill text-danger me-2"
-                                                }></i>
-
-                                                {titulo}
-
-                                            </p>
-
-                                        ))}
-
-                                        <button
-                                            type="button"
-                                            className="btn btn-success w-100"
-                                            onClick={registrarCheckout}
-                                            disabled={
-                                                ocupado || !puedeRegistrar
-                                            }
-                                        >
-                                            Registrar check-out
-                                        </button>
-
-                                    </>
-
-                                )}
-
-                            </div>
-
-                        </section>
-
-                    </div>
-
-                </div>
-
-            )}
-
-            <div className="d-flex flex-wrap gap-2 mt-4">
-
-                {reserva && (
-
-                    <a
-                        href={
-                            "/rf03-estado-de-reserva?codigo=" +
-                            encodeURIComponent(reserva.codigo)
-                        }
-                        className="btn btn-outline-primary"
-                    >
-                        Ver detalle y movimientos
-                    </a>
-
+                {!reserva && !ocupado && !error && (
+                    <section className="checkout-panel checkout-vacio">
+                        <i className="bi bi-box-arrow-right"></i>
+                        <h2>Registrar salida</h2>
+                        <p>Consulta una reserva para revisar sus cobros y requisitos de salida.</p>
+                    </section>
                 )}
 
-                <a
-                    href="/rf06-gestionar-reservas"
-                    className="btn btn-outline-secondary"
-                >
-                    Volver a reservas
-                </a>
-
+                {reserva && (
+                    <div className="row g-4">
+                        <div className="col-lg-5">
+                            <section className="checkout-panel mb-4">
+                                <h2><i className="bi bi-person me-2"></i>Datos de la estadía</h2>
+                                <div className="checkout-codigo">
+                                    <span>Código de reserva</span>
+                                    <strong>{reserva.codigo}</strong>
+                                </div>
+                                {[
+                                    ["Huésped", reserva.nombre + " " + reserva.apellido],
+                                    ["Habitación", reserva.habitacion],
+                                    ["Entrada", formatoFecha(reserva.entrada)],
+                                    ["Salida", formatoFecha(reserva.salida)],
+                                    ["Noches", reserva.noches],
+                                    ["Estado", reserva.estado]
+                                ].map(([titulo, valor]) => (
+                                    <div className="checkout-dato" key={titulo}>
+                                        <span>{titulo}</span><strong>{valor}</strong>
+                                    </div>
+                                ))}
+                            </section>
+                            <section className="checkout-panel">
+                                <h2><i className="bi bi-clipboard-check me-2"></i>Validación de salida</h2>
+                                {reserva.estado === "Check-out" ? (
+                                    <div className="checkout-exito" role="status">
+                                        <i className="bi bi-check-circle-fill"></i>
+                                        <h3>Check-out registrado</h3>
+                                        <p>La salida del huésped ya fue registrada.</p>
+                                        <a href="/rf08-gestionar-limpieza" className="btn btn-outline-primary">Ir a gestión de limpieza</a>
+                                    </div>
+                                ) : (
+                                    <>
+                                        {validaciones.map(([titulo, valido, descripcion]) => (
+                                            <div key={titulo} className={"checkout-requisito " + (valido ? "checkout-valido" : "checkout-invalido")}>
+                                                <i className={valido ? "bi bi-check-circle-fill" : "bi bi-x-circle-fill"}></i>
+                                                <div><strong>{titulo}</strong><small>{valido ? "Requisito cumplido." : descripcion}</small></div>
+                                            </div>
+                                        ))}
+                                        <button type="button" className="btn btn-dorado w-100 mt-3" onClick={registrarCheckout} disabled={ocupado || !puedeRegistrar}>
+                                            <i className="bi bi-box-arrow-right me-2"></i>Registrar check-out
+                                        </button>
+                                    </>
+                                )}
+                            </section>
+                        </div>
+                        <div className="col-lg-7">
+                            <section className="checkout-panel checkout-finanzas">
+                                <span className="checkout-etiqueta">INFORMACIÓN FINANCIERA</span>
+                                <h2>Resumen de cobros</h2>
+                                <div className="checkout-dato">
+                                    <span>Alojamiento ({reserva.noches} noches)</span>
+                                    <strong>{moneda(reserva.noches * reserva.precio)}</strong>
+                                </div>
+                                <h3 className="mt-4">Servicios adicionales</h3>
+                                {!(reserva.servicios || []).length && <p className="text-muted">No existen servicios contratados.</p>}
+                                {(reserva.servicios || []).map(servicio => (
+                                    <div className="checkout-dato" key={servicio.nombre}>
+                                        <span>{servicio.nombre} × {servicio.cantidad}</span>
+                                        <strong>{moneda(servicio.subtotal)}</strong>
+                                    </div>
+                                ))}
+                                <div className="checkout-total">
+                                    <span>Total estadía</span><strong>{moneda(reserva.total)}</strong>
+                                </div>
+                                {pagos ? (
+                                    <>
+                                        <div className="checkout-dato">
+                                            <span>Monto pagado neto</span><strong className="text-success">{moneda(pagos.pagado)}</strong>
+                                        </div>
+                                        <div className="checkout-saldo">
+                                            <span>Saldo pendiente</span>
+                                            <strong className={sinSaldo ? "text-success" : "text-primary"}>{moneda(pagos.saldo)}</strong>
+                                        </div>
+                                        {tieneCheckin && pagos.saldo > 0 && (
+                                            <>
+                                                <p className="checkout-nota">Pago simulado. No corresponde a un cobro bancario real.</p>
+                                                <button type="button" className="btn btn-dorado w-100" disabled={ocupado} onClick={cobrar}>
+                                                    <i className="bi bi-credit-card me-2"></i>Registrar pago de {moneda(pagos.saldo)}
+                                                </button>
+                                            </>
+                                        )}
+                                    </>
+                                ) : <p className="text-muted mt-3">Estado de pago no disponible. Vuelve a consultar la reserva.</p>}
+                            </section>
+                        </div>
+                    </div>
+                )}
+                <div className="d-flex flex-wrap gap-2 mt-4">
+                    {reserva && <a href={"/rf03-estado-de-reserva?codigo=" + encodeURIComponent(reserva.codigo)} className="btn btn-outline-primary">Ver detalle y movimientos</a>}
+                    <a href="/rf06-gestionar-reservas" className="btn btn-outline-primary"><i className="bi bi-arrow-left me-2"></i>Volver a reservas</a>
+                </div>
             </div>
-
         </main>
     );
 }

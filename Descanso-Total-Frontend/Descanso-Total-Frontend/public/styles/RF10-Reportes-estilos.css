@@ -1,60 +1,105 @@
-:root {
-    --dt-navy: #0b2d48;
-    --dt-gold: #bd902f;
+.hotel-reportes {
+    background: #F8F5F0;
+    min-height: 80vh;
+    color: #253442;
 }
-
-body {
-    margin: 0;
+.reportes-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    border-bottom: 2px solid #D4A64E;
+    padding: 32px 0;
 }
-
-.barra-personalizada {
-    background-color: white;
-    padding: 10px 15px;
+.reportes-banner .reportes-etiqueta {
+    color: #E5C581;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
 }
-
-.logo {
-    display: block;
-    width: 230px;
-    max-width: 100%;
-    height: auto;
+.reportes-banner h1 {
+    color: white;
+    font: 500 clamp(2rem, 4vw, 2.7rem) Georgia, serif;
+    margin: 10px 0;
+    text-align: left;
 }
-
-.navbar-brand {
-    color: var(--dt-navy);
+.reportes-banner p, .reportes-banner small {
+    color: #E0E7EE;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+.reportes-contenido { padding-top: 32px; padding-bottom: 50px; }
+.hotel-reportes .card {
+    background: white;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    box-shadow: none !important;
+}
+.hotel-reportes .card-body { padding: 25px; }
+.hotel-reportes h2, .hotel-reportes .card-body > h3 {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-weight: 500;
+}
+.hotel-reportes .card-body > h3 { font-size: 23px; }
+.hotel-reportes .reporte-indicador .card-body { padding: 22px; }
+.reporte-indicador p { font-size: 13px; }
+.hotel-reportes .reporte-indicador h3 {
+    font-family: inherit;
+    font-size: clamp(1.25rem, 2vw, 1.85rem);
     font-weight: 700;
+    overflow-wrap: anywhere;
 }
-
-.nav-link {
-    color: var(--dt-navy);
+.reporte-indicador .card-body i {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #E3EEF9;
 }
-
-.nav-link:hover,
-.nav-link.active {
-    color: var(--dt-gold);
+.reporte-indicador i.text-success { background: #E4F3E9; }
+.reporte-indicador i.text-warning { background: #FFF2D7; color: #805D25 !important; }
+.reporte-indicador i.text-danger { background: #FBE7E7; }
+.hotel-reportes .nav-tabs { gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #DEDCD7; }
+.hotel-reportes .nav-tabs .nav-link {
+    color: #082B4C;
+    background: white;
+    border: 1px solid #DEDCD7;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 500;
 }
-
-h1 {
-    text-align: center;
-    color: var(--dt-navy);
-    font-weight: 700;
+.hotel-reportes .nav-tabs .nav-link.active { background: #082B4C; border-color: #082B4C; color: white !important; }
+.hotel-reportes .nav-tabs .nav-link:hover:not(.active) { border-color: #96702F; color: #96702F; }
+.hotel-reportes .progress { background: #EDEBE6; border-radius: 20px; }
+.hotel-reportes .progress-bar.bg-primary { background-color: #163D63 !important; }
+.hotel-reportes .progress-bar.bg-warning { background-color: #D4A64E !important; }
+.hotel-reportes .progress-bar.bg-success { background-color: #287345 !important; }
+.hotel-reportes .progress-bar.bg-danger { background-color: #B44A4A !important; }
+.hotel-reportes .progress-bar.bg-secondary { background-color: #82909E !important; }
+.hotel-reportes .reporte-grafico .card-body { font-size: 14px; }
+.hotel-reportes .form-label { color: #082B4C; font-size: 13px; font-weight: 600; }
+.hotel-reportes .form-control, .hotel-reportes .form-select { min-height: 44px; background: #FCFBF9; }
+.hotel-reportes .btn { border-radius: 8px; }
+.hotel-reportes .table { font-size: 13px; min-width: 760px; }
+.hotel-reportes .table thead th { background: #082B4C; color: white; padding: 14px 12px; border: none; white-space: nowrap; font-weight: 500; }
+.hotel-reportes .table tbody td { padding: 14px 12px; border-bottom: 1px solid #E8E6E2; overflow-wrap: anywhere; box-shadow: none; }
+.hotel-reportes .table tbody tr:nth-child(even) td { background: #FCFBF9; }
+.hotel-reportes .table tbody tr:hover td { background: #F8F5F0; }
+.reportes-costos > div:first-child h2 { font-size: 30px; }
+@media (max-width: 767.98px) {
+    .hotel-reportes .card-body, .hotel-reportes .reporte-indicador .card-body { padding: 18px; }
+    .reporte-indicador .card-body > div { flex-wrap: wrap; }
+    .reporte-indicador .card-body i { width: 42px; height: 42px; }
+    .hotel-reportes .nav-tabs .nav-link { padding: 10px 12px; }
 }
-
-.card {
-    border: none;
-    border-radius: 0.5rem;
-}
-
-.card-title {
-    color: var(--dt-navy);
-}
-
-.btn-primary {
-    background-color: var(--dt-navy);
-    border-color: var(--dt-navy);
-}
-
-.btn-primary:hover,
-.btn-primary:focus {
-    background-color: black;
-    border-color: black;
+@media print {
+    .hotel-reportes { background: white; }
+    .reportes-banner { background: white !important; padding: 12px 0; }
+    .reportes-banner h1, .reportes-banner p, .reportes-banner small, .reportes-banner .reportes-etiqueta { color: #082B4C !important; }
+    .reportes-contenido { padding: 12px 0; }
+    .hotel-reportes .card { break-inside: avoid; }
+    .hotel-reportes .table { min-width: 0; font-size: 10px; }
+    .hotel-reportes .table-responsive { overflow: visible; }
+    .hotel-reportes .progress-bar, .hotel-reportes .table thead th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

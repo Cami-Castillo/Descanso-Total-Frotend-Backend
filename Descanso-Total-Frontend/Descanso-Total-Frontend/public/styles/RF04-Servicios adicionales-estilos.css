@@ -1,97 +1,380 @@
-:root {
-    --dt-navy: #0b2d48;
-    --dt-gold: #bd902f;
+.hotel-servicios {
+    background-color: #F8F5F0;
+    min-height: 75vh;
 }
 
-body {
+.servicios-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    padding: 50px 20px;
+    text-align: center;
+    border-bottom: 2px solid #D4A64E;
+}
+
+.servicios-banner > span {
+    color: #E5C581;
+    font-size: 12px;
+    letter-spacing: 3px;
+    font-weight: 600;
+}
+
+.servicios-banner h1 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 500;
+    margin: 15px 0;
+}
+
+.servicios-banner p {
+    color: #FFFFFF;
+    margin-bottom: 0;
+}
+
+.servicios-contenido {
+    padding-top: 40px;
+    padding-bottom: 60px;
+}
+
+.servicios-panel {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 30px;
+    margin-bottom: 25px;
+}
+
+.hotel-servicios .form-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.hotel-servicios .form-control {
+    background-color: #FCFBF9;
+    min-height: 46px;
+}
+
+.hotel-servicios .btn {
+    border-radius: 30px;
+    padding: 11px 22px;
+}
+
+.servicios-reserva {
+    background-color: #082B4C;
+    color: #FFFFFF;
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 35px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.servicios-reserva > div > span {
+    color: #E5C581;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+}
+
+.servicios-reserva h2 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: 28px;
+    margin: 12px 0;
+}
+
+.servicios-reserva p {
+    color: #E0E7EE;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.servicios-estado {
+    background-color: #E4F3E9;
+    color: #287345;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.servicios-titulo {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-size: 30px;
+    font-weight: 500;
+}
+
+.servicio-tarjeta {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 24px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s;
+}
+
+.servicio-tarjeta:hover {
+    border-color: #D4A64E;
+}
+
+.servicio-seleccionado {
+    border-color: #D4A64E;
+    border-top: 3px solid #D4A64E;
+}
+
+.servicio-icono {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    background-color: #F8F5F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    color: #96702F;
+    font-size: 29px;
+}
+
+.servicio-tarjeta h3 {
+    color: #082B4C;
+    font-size: 20px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.servicio-precio {
+    color: #082B4C;
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 24px;
+}
+
+.servicio-precio span {
+    color: #687582;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.servicio-retirado {
+    background-color: #FFF2D7;
+    color: #805D25;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.servicio-controles {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+}
+
+.servicio-controles > span {
+    color: #687582;
+    font-size: 14px;
+}
+
+.servicio-cantidad {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.servicio-cantidad .btn {
+    border: 1px solid #082B4C;
+    color: #082B4C;
+    background-color: #FFFFFF;
+    border-radius: 7px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.servicio-cantidad .btn:hover:not(:disabled) {
+    background-color: #082B4C;
+    color: #FFFFFF;
+}
+
+.servicio-cantidad .btn:disabled {
+    opacity: 0.4;
+}
+
+.servicio-cantidad .form-control {
+    width: 65px;
+    min-height: 36px;
+    padding: 5px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.servicio-cantidad input::-webkit-inner-spin-button,
+.servicio-cantidad input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
     margin: 0;
 }
 
-.barra-personalizada {
-    background-color: white;
-    padding: 10px 15px;
-    position: relative;
-    z-index: 1000;
-}
-
-.logo {
-    display: block;
-    width: 230px;
-    max-width: 100%;
-    height: auto;
-}
-
-.nav-link {
-    color: var(--dt-navy);
-    font-size: 18px;
-}
-
-.nav-link:hover {
-    color: var(--dt-gold);
-}
-
-.nav-link.active {
-    color: var(--dt-gold) !important;
-}
-
-.dropdown-menu {
-    position: absolute !important;
-    z-index: 2000;
-    background-color: white;
-    border: 1px solid #ddd;
-}
-
-.dropdown-item {
-    color: var(--dt-navy);
-}
-
-.dropdown-item:hover {
-    color: var(--dt-gold);
-    background-color: #f8f9fa;
-}
-
-.portal-privado {
-    border: 1px solid var(--dt-navy);
-    border-radius: 6px;
-    padding: 9px 14px;
-    color: var(--dt-navy);
-    background-color: white;
+.servicio-subtotal {
+    border-top: 1px solid #E8E6E2;
+    margin-top: 20px;
+    padding-top: 15px;
     display: flex;
-    align-items: center;
-    gap: 7px;
+    justify-content: space-between;
+    gap: 10px;
 }
 
-.portal-privado:hover {
-    background-color: var(--dt-navy);
-    color: white;
+.servicio-subtotal span {
+    color: #687582;
+    font-size: 14px;
 }
 
-h1,
-h2,
-h3 {
-    color: var(--dt-navy);
+.servicio-subtotal strong {
+    color: #082B4C;
 }
 
-.card {
-    border-radius: 0.5rem;
+.servicios-resumen {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-top: 3px solid #D4A64E;
+    border-radius: 12px;
+    padding: 26px;
+    position: sticky;
+    top: 25px;
 }
 
-.btn-primary {
-    background-color: var(--dt-navy);
-    border-color: var(--dt-navy);
+.servicios-etiqueta {
+    color: #96702F;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
 }
 
-.btn-primary:hover,
-.btn-primary:focus {
-    background-color: black;
-    border-color: black;
+.servicios-resumen h2 {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-size: 30px;
+    margin: 15px 0 25px;
 }
 
-footer {
+.servicios-dato {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #F0EFEC;
+    font-size: 14px;
+}
+
+.servicios-dato span {
+    color: #687582;
+    overflow-wrap: anywhere;
+}
+
+.servicios-dato strong {
+    color: #082B4C;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.servicios-resumen hr {
+    border-color: #D4A64E;
+}
+
+.servicios-total {
+    background-color: #F8F5F0;
+    border: 1px solid #E4DED4;
+    border-radius: 8px;
+    margin-top: 20px;
     padding: 20px;
 }
 
-footer p {
-    margin: 0;
-    color: var(--dt-navy);
+.servicios-total span {
+    display: block;
+    color: #687582;
+    font-size: 13px;
+}
+
+.servicios-total strong {
+    display: block;
+    color: #082B4C;
+    font-size: 29px;
+    margin-top: 7px;
+}
+
+.servicios-nota {
+    font-size: 12px;
+    color: #687582;
+    margin-top: 18px;
+    margin-bottom: 0;
+    text-align: center;
+}
+
+.servicios-vacio {
+    text-align: center;
+    padding: 55px 25px;
+}
+
+.servicios-vacio > i {
+    font-size: 55px;
+    color: #96702F;
+}
+
+.servicios-vacio h2 {
+    font-family: Georgia, serif;
+    color: #082B4C;
+    margin: 20px 0;
+}
+
+.servicios-vacio p {
+    color: #687582;
+    margin-bottom: 0;
+}
+
+@media (max-width: 991.98px) {
+
+    .servicios-resumen {
+        position: static;
+    }
+
+}
+
+@media (max-width: 575.98px) {
+
+    .servicios-contenido {
+        padding-top: 25px;
+    }
+
+    .servicios-panel,
+    .servicio-tarjeta,
+    .servicios-resumen {
+        padding: 20px;
+    }
+
+    .servicios-reserva {
+        flex-direction: column;
+        padding: 24px;
+    }
+
+    .servicios-titulo {
+        font-size: 26px;
+    }
+
+    .servicios-total strong {
+        font-size: 25px;
+    }
+
 }

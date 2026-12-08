@@ -1,0 +1,20 @@
+import React, {act} from "react";
+import {createRoot} from "react-dom/client";
+import {describe,it,expect,beforeEach,afterEach,vi} from "vitest";
+import Page19 from "../src/pages/Page19.jsx";
+import {api} from "../src/services/api";
+globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+vi.mock("../src/services/api",()=>({api:vi.fn()}));
+let contenedor,root,costos;
+const gasto={id:1,categoria:"Agua",descripcion:"Consumo mensual",monto:25000,fecha:"2026-01-01",responsable:"admin@example.cl"};
+const boton=texto=>[...contenedor.querySelectorAll("button")].find(b=>b.textContent.trim()===texto);
+const cambiar=(id,valor)=>{const el=contenedor.querySelector(id); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,valor); el.dispatchEvent(new Event(el.tagName==="SELECT"?"change":"input",{bubbles:true}));};
+const enviar=id=>contenedor.querySelector(id).closest("form").dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
+beforeEach(async()=>{costos=[{...gasto}];api.mockReset();api.mockImplementation(async(ruta,metodo="GET",datos)=>{if(ruta==="/costos/categorias")return ["Agua","Gas"];if(ruta.startsWith("/costos/resumen"))return {totalCostos:costos.reduce((a,c)=>a+c.monto,0),cantidadRegistros:costos.length,porCategoria:{Agua:25000,Gas:0}};if(ruta==="/costos"&&metodo==="POST"){costos.push({...datos,id:2});return costos[1];}if(ruta==="/costos/1"&&metodo==="DELETE"){costos=[];return null;}if(ruta.startsWith("/costos")&&metodo==="GET")return [...costos];throw new Error("Ruta no prevista");});vi.spyOn(window,"confirm").mockReturnValue(true);contenedor=document.createElement("div");document.body.append(contenedor);root=createRoot(contenedor);await act(async()=>root.render(<Page19 exportarCSV={vi.fn()}/>));});
+afterEach(async()=>{await act(async()=>root.unmount());contenedor.remove();vi.restoreAllMocks();});
+describe("Costos operacionales",()=>{
+ it("carga costos, categorías y resumen",()=>{expect(api).toHaveBeenCalledWith("/costos");expect(api).toHaveBeenCalledWith("/costos/categorias");expect(api).toHaveBeenCalledWith("/costos/resumen");expect(contenedor.textContent).toContain("Consumo mensual");});
+ it("valida categoría antes de registrar",async()=>{await act(async()=>boton("Nuevo gasto").click());await act(async()=>enviar("#costoCategoria"));expect(contenedor.textContent).toContain("Selecciona una categoría válida.");expect(api.mock.calls.some(c=>c[1]==="POST")).toBe(false);});
+ it("registra gasto válido",async()=>{await act(async()=>boton("Nuevo gasto").click());await act(async()=>{cambiar("#costoCategoria","Gas");cambiar("#costoDescripcion","Compra mensual");cambiar("#costoMonto","30000");});await act(async()=>enviar("#costoCategoria"));expect(api).toHaveBeenCalledWith("/costos","POST",expect.objectContaining({categoria:"Gas",descripcion:"Compra mensual",monto:30000}));expect(contenedor.textContent).toContain("Costo registrado correctamente.");});
+ it("rechaza fechas invertidas",async()=>{await act(async()=>{cambiar("#costoDesde","2026-02-01");cambiar("#costoHasta","2026-01-01");});await act(async()=>enviar("#costoDesde"));expect(contenedor.textContent).toContain("La fecha final no puede ser anterior a la inicial.");});
+});

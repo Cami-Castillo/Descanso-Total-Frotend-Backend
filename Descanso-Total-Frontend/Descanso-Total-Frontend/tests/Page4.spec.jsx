@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import Page4 from '../src/pages/Page4.jsx';
 
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
 describe('Formulario de reservas Page4', () => {
   let contenedor;
   let root;
@@ -52,7 +54,7 @@ describe('Formulario de reservas Page4', () => {
 
     expect(error).not.toBeNull();
     expect(error.textContent).toContain(
-      'Completa todos los datos de contacto y las fechas.'
+      'Nombre y apellido deben tener al menos 2 caracteres.'
     );
   });
 

@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../services/api";
+import {
+    categoriaHabitacion,
+    imagenHabitacion
+} from "../utils/habitaciones";
 
 export default function Page15() {
 
@@ -31,38 +35,43 @@ export default function Page15() {
 
     useEffect(() => {
 
+        const link = document.createElement("link");
+
+        link.rel = "stylesheet";
+        link.href = "/styles/MisReservas-estilos.css";
+
+        document.head.appendChild(link);
+
         cargarReservas();
+
+        return () => link.remove();
 
     }, []);
 
     function formatoPrecio(valor) {
 
-        return new Intl.NumberFormat("es-CL", {
-            style: "currency",
-            currency: "CLP"
-        }).format(valor ?? 0);
+        return "$" +
+            Number(valor ?? 0).toLocaleString("es-CL");
     }
 
     function formatoFecha(fecha) {
 
-        if (!fecha) {
-            return "-";
-        }
-
-        return fecha.split("-").reverse().join("/");
+        return fecha
+            ? fecha.substring(0, 10).split("-").reverse().join("-")
+            : "-";
     }
 
     function claseEstado(estado) {
 
         const clases = {
-            Solicitada: "bg-warning text-dark",
-            Confirmada: "bg-success",
-            Cancelada: "bg-danger",
-            "Check-in": "bg-primary",
-            "Check-out": "bg-secondary"
+            Solicitada: "mis-solicitada",
+            Confirmada: "mis-confirmada",
+            Cancelada: "mis-cancelada",
+            "Check-in": "mis-checkin",
+            "Check-out": "mis-checkout"
         };
 
-        return clases[estado] || "bg-secondary";
+        return clases[estado] || "";
     }
 
     const reservasFiltradas = reservas.filter(reserva =>
@@ -72,40 +81,81 @@ export default function Page15() {
 
     );
 
+    const activas = reservas.filter(reserva =>
+
+        ["Solicitada", "Confirmada", "Check-in"].includes(
+            reserva.estado
+        )
+
+    ).length;
+
+    const finalizadas = reservas.filter(reserva =>
+
+        reserva.estado === "Check-out"
+
+    ).length;
+
     return (
-        <main className="container py-5">
+        <main className="hotel-mis-reservas">
 
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <section className="mis-reservas-banner">
 
-                <div>
+                <span>TU ESPACIO PERSONAL</span>
 
-                    <h1 style={{ color: "#0b2d48" }}>
-                        Mis reservas
-                    </h1>
+                <h1>Mis reservas</h1>
 
-                    <p className="text-muted mb-0">
-                        Consulta y administra tus reservas.
-                    </p>
+                <p>
+                    Consulta y administra tus estadías
+                    en Descanso Total.
+                </p>
 
-                </div>
+            </section>
 
-                <a
-                    href="/rf01-disponibilidad"
-                    className="btn btn-primary"
-                >
-                    <i className="bi bi-calendar-plus me-2"></i>
-                    Nueva reserva
-                </a>
+            <div className="container mis-reservas-contenido">
 
-            </div>
+                {!cargando && !error && (
 
-            <div className="card shadow-sm mb-4">
+                    <div className="row g-3 mb-4">
 
-                <div className="card-body">
+                        {[
+                            ["bi-calendar3", "Total reservas", reservas.length],
+                            ["bi-calendar-check", "Reservas activas", activas],
+                            ["bi-check-circle", "Estadías finalizadas", finalizadas]
+                        ].map(([icono, titulo, cantidad]) => (
 
-                    <div className="row align-items-end g-3">
+                            <div className="col-md-4" key={titulo}>
 
-                        <div className="col-md-4">
+                                <div className="mis-indicador">
+
+                                    <div className="mis-indicador-icono">
+
+                                        <i className={"bi " + icono}></i>
+
+                                    </div>
+
+                                    <div>
+
+                                        <strong>{cantidad}</strong>
+
+                                        <span>{titulo}</span>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        ))}
+
+                    </div>
+
+                )}
+
+                <section className="mis-reservas-filtros">
+
+                    <div className="row g-3 align-items-end">
+
+                        <div className="col-md-5">
 
                             <label
                                 htmlFor="filtroEstado"
@@ -122,12 +172,14 @@ export default function Page15() {
                                     setFiltro(e.target.value)
                                 }
                             >
+
                                 <option>Todas</option>
                                 <option>Solicitada</option>
                                 <option>Confirmada</option>
                                 <option>Check-in</option>
                                 <option>Check-out</option>
                                 <option>Cancelada</option>
+
                             </select>
 
                         </div>
@@ -136,168 +188,326 @@ export default function Page15() {
 
                             <button
                                 type="button"
-                                className="btn btn-outline-secondary"
+                                className="btn btn-outline-primary w-100"
                                 onClick={cargarReservas}
                                 disabled={cargando}
                             >
+
                                 <i className="bi bi-arrow-clockwise me-2"></i>
+
                                 Actualizar
+
                             </button>
 
                         </div>
 
-                    </div>
+                        <div className="col-md ms-md-auto text-md-end">
 
-                </div>
+                            <a
+                                href="/rf01-disponibilidad"
+                                className="btn btn-dorado"
+                            >
 
-            </div>
+                                <i className="bi bi-calendar-plus me-2"></i>
 
-            {error && (
+                                Nueva reserva
 
-                <div className="alert alert-danger" role="alert">
-                    {error}
-                </div>
-            )}
-
-            {cargando ? (
-
-                <div className="text-center py-5">
-
-                    <div
-                        className="spinner-border text-primary"
-                        role="status"
-                    >
-                        <span className="visually-hidden">
-                            Cargando...
-                        </span>
-                    </div>
-
-                    <p className="mt-3">
-                        Cargando reservas...
-                    </p>
-
-                </div>
-
-            ) : !error && reservasFiltradas.length === 0 ? (
-
-                <div className="card shadow-sm text-center p-5">
-
-                    <i
-                        className="bi bi-calendar-x text-muted"
-                        style={{ fontSize: "50px" }}
-                    ></i>
-
-                    <h4 className="mt-3">
-                        No tienes reservas para mostrar
-                    </h4>
-
-                    <p className="text-muted">
-                        Consulta nuestras habitaciones y realiza una reserva.
-                    </p>
-
-                    <div>
-
-                        <a
-                            href="/rf01-disponibilidad"
-                            className="btn btn-primary"
-                        >
-                            Ver habitaciones
-                        </a>
-
-                    </div>
-
-                </div>
-
-            ) : (
-
-                <div className="row g-4">
-
-                    {reservasFiltradas.map(reserva => (
-
-                        <div
-                            className="col-md-6 col-xl-4"
-                            key={reserva.codigo}
-                        >
-
-                            <div className="card shadow-sm h-100">
-
-                                <div className="card-header bg-white d-flex justify-content-between align-items-center gap-2 flex-wrap">
-
-                                    <small className="text-muted text-break">
-                                        {reserva.codigo}
-                                    </small>
-
-                                    <span className={
-                                        "badge " +
-                                        claseEstado(reserva.estado)
-                                    }>
-                                        {reserva.estado}
-                                    </span>
-
-                                </div>
-
-                                <div className="card-body">
-
-                                    <h5 className="card-title mb-3">
-                                        {reserva.habitacion}
-                                    </h5>
-
-                                    <p>
-                                        <i className="bi bi-calendar-event me-2"></i>
-                                        Entrada: {formatoFecha(reserva.entrada)}
-                                    </p>
-
-                                    <p>
-                                        <i className="bi bi-calendar-check me-2"></i>
-                                        Salida: {formatoFecha(reserva.salida)}
-                                    </p>
-
-                                    <p>
-                                        <i className="bi bi-people me-2"></i>
-                                        Huéspedes: {reserva.huespedes}
-                                    </p>
-
-                                    <p>
-                                        <i className="bi bi-moon me-2"></i>
-                                        Noches: {reserva.noches}
-                                    </p>
-
-                                    <hr />
-
-                                    <div className="d-flex justify-content-between">
-
-                                        <strong>Total</strong>
-
-                                        <strong>
-                                            {formatoPrecio(reserva.total)}
-                                        </strong>
-
-                                    </div>
-
-                                </div>
-
-                                <div className="card-footer bg-white d-grid gap-2">
-
-                                    <a
-                                        href={
-                                            "/rf03-estado-de-reserva?codigo=" +
-                                            encodeURIComponent(reserva.codigo)
-                                        }
-                                        className="btn btn-outline-primary"
-                                    >
-                                        Ver detalle
-                                    </a>
-
-                                </div>
-
-                            </div>
+                            </a>
 
                         </div>
 
-                    ))}
+                    </div>
 
-                </div>
-            )}
+                </section>
+
+                {error && (
+
+                    <div className="alert alert-danger" role="alert">
+
+                        {error}
+
+                    </div>
+
+                )}
+
+                {cargando ? (
+
+                    <div className="mis-reservas-vacio">
+
+                        <div
+                            className="spinner-border text-primary"
+                            role="status"
+                        >
+
+                            <span className="visually-hidden">
+                                Cargando...
+                            </span>
+
+                        </div>
+
+                        <p className="mt-3 mb-0">
+
+                            Cargando tus reservas...
+
+                        </p>
+
+                    </div>
+
+                ) : !error && (
+
+                    <>
+
+                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+
+                            <h2 className="mis-reservas-titulo">
+
+                                {filtro === "Todas"
+                                    ? "Tus reservas"
+                                    : "Reservas: " + filtro}
+
+                            </h2>
+
+                            <span className="text-muted">
+
+                                {reservasFiltradas.length}
+
+                                {" "}
+
+                                {reservasFiltradas.length === 1
+                                    ? "reserva encontrada"
+                                    : "reservas encontradas"}
+
+                            </span>
+
+                        </div>
+
+                        {reservasFiltradas.length === 0 ? (
+
+                            <section className="mis-reservas-vacio">
+
+                                <i className="bi bi-calendar-x"></i>
+
+                                <h2>
+
+                                    {reservas.length === 0
+                                        ? "Aún no tienes reservas"
+                                        : "No hay reservas con este estado"}
+
+                                </h2>
+
+                                <p>
+
+                                    {reservas.length === 0
+                                        ? "Descubre nuestras habitaciones y planifica tu próxima estadía."
+                                        : "Selecciona otro estado para consultar tus reservas."}
+
+                                </p>
+
+                                {reservas.length === 0 ? (
+
+                                    <a
+                                        href="/rf01-disponibilidad"
+                                        className="btn btn-dorado"
+                                    >
+
+                                        Ver habitaciones
+
+                                    </a>
+
+                                ) : (
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-outline-primary"
+                                        onClick={() => setFiltro("Todas")}
+                                    >
+
+                                        Ver todas las reservas
+
+                                    </button>
+
+                                )}
+
+                            </section>
+
+                        ) : (
+
+                            <div className="row g-4">
+
+                                {reservasFiltradas.map(reserva => {
+
+                                    const categoria =
+                                        categoriaHabitacion(
+                                            reserva.habitacion
+                                        );
+
+                                    return (
+
+                                        <div
+                                            className="col-md-6 col-xl-4"
+                                            key={reserva.codigo}
+                                        >
+
+                                            <article className="mis-reserva-tarjeta">
+
+                                                <img
+                                                    src={imagenHabitacion(categoria)}
+                                                    alt={categoria}
+                                                    onError={e => {
+                                                        if (!e.currentTarget.src.endsWith(
+                                                            "/images/portada.webp"
+                                                        )) {
+                                                            e.currentTarget.src =
+                                                                "/images/portada.webp";
+                                                        }
+                                                    }}
+                                                />
+
+                                                <div className="mis-reserva-body">
+
+                                                    <div className="mis-reserva-encabezado">
+
+                                                        <small>
+
+                                                            {reserva.codigo}
+
+                                                        </small>
+
+                                                        <span className={
+                                                            "mis-reserva-estado " +
+                                                            claseEstado(reserva.estado)
+                                                        }>
+
+                                                            {reserva.estado}
+
+                                                        </span>
+
+                                                    </div>
+
+                                                    <h3>{categoria}</h3>
+
+                                                    <div className="mis-reserva-dato">
+
+                                                        <span>
+
+                                                            <i className="bi bi-calendar-event me-2"></i>
+
+                                                            Entrada
+
+                                                        </span>
+
+                                                        <strong>
+
+                                                            {formatoFecha(reserva.entrada)}
+
+                                                        </strong>
+
+                                                    </div>
+
+                                                    <div className="mis-reserva-dato">
+
+                                                        <span>
+
+                                                            <i className="bi bi-calendar-check me-2"></i>
+
+                                                            Salida
+
+                                                        </span>
+
+                                                        <strong>
+
+                                                            {formatoFecha(reserva.salida)}
+
+                                                        </strong>
+
+                                                    </div>
+
+                                                    <div className="mis-reserva-dato">
+
+                                                        <span>
+
+                                                            <i className="bi bi-people me-2"></i>
+
+                                                            Huéspedes
+
+                                                        </span>
+
+                                                        <strong>
+
+                                                            {reserva.huespedes}
+
+                                                        </strong>
+
+                                                    </div>
+
+                                                    <div className="mis-reserva-dato">
+
+                                                        <span>
+
+                                                            <i className="bi bi-moon me-2"></i>
+
+                                                            Noches
+
+                                                        </span>
+
+                                                        <strong>
+
+                                                            {reserva.noches}
+
+                                                        </strong>
+
+                                                    </div>
+
+                                                    <div className="mis-reserva-total">
+
+                                                        <span>
+
+                                                            Total reserva
+
+                                                        </span>
+
+                                                        <strong>
+
+                                                            {formatoPrecio(reserva.total)}
+
+                                                        </strong>
+
+                                                    </div>
+
+                                                    <a
+                                                        href={
+                                                            "/rf03-estado-de-reserva?codigo=" +
+                                                            encodeURIComponent(
+                                                                reserva.codigo
+                                                            )
+                                                        }
+                                                        className="btn btn-outline-primary w-100 mt-4"
+                                                    >
+
+                                                        Ver detalle
+
+                                                        <i className="bi bi-arrow-right ms-2"></i>
+
+                                                    </a>
+
+                                                </div>
+
+                                            </article>
+
+                                        </div>
+
+                                    );
+                                })}
+
+                            </div>
+
+                        )}
+
+                    </>
+
+                )}
+
+            </div>
 
         </main>
     );

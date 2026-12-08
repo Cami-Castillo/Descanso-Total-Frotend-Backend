@@ -21,6 +21,8 @@ export default function Page10({ user }) {
     const [filtroEstado, setFiltroEstado] = useState("Todos");
     const [filtroNovedad, setFiltroNovedad] = useState("Todos");
     const [busqueda, setBusqueda] = useState("");
+    const [pagina, setPagina] = useState(1);
+    const porPagina = 10;
 
     const [cargando, setCargando] = useState(false);
     const [mensaje, setMensaje] = useState("");
@@ -74,9 +76,20 @@ export default function Page10({ user }) {
 
     useEffect(() => {
 
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/styles/RF08-Gestionar limpieza-estilos.css";
+        document.head.appendChild(link);
+
         actualizar();
 
+        return () => link.remove();
+
     }, []);
+
+    useEffect(() => {
+        setPagina(1);
+    }, [busqueda, filtroEstado]);
 
     const habitacionesPermitidas = habitaciones.filter(h =>
         Object.prototype.hasOwnProperty.call(
@@ -99,6 +112,13 @@ export default function Page10({ user }) {
 
         return coincideTexto && coincideEstado;
     });
+
+    const totalPaginas = Math.max(1, Math.ceil(habitacionesFiltradas.length / porPagina));
+    const paginaActual = Math.min(pagina, totalPaginas);
+    const habitacionesVisibles = habitacionesFiltradas.slice(
+        (paginaActual - 1) * porPagina,
+        paginaActual * porPagina
+    );
 
     const pendientes = habitacionesPermitidas.filter(h =>
         limpiezas[h.codigo]?.estado === "Pendiente"
@@ -395,178 +415,502 @@ export default function Page10({ user }) {
 
     return (
 
-        <main className="container py-4">
+        <main className="hotel-limpieza">
 
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-
-                <div>
-
-                    <h1>
-                        {esPersonalLimpieza
-                            ? "Mis tareas de limpieza"
-                            : "Gestión de limpieza"}
-                    </h1>
-
-                    <p className="text-muted mb-0">
-                        {esPersonalLimpieza
-                            ? "Consulta tus asignaciones y reporta novedades."
-                            : "Administra la preparación de las habitaciones del hotel."}
-                    </p>
-
+            <section className="limpieza-banner">
+                <div className="container-fluid px-lg-5">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <span>PORTAL DEL PERSONAL · OPERACIONES</span>
+                            <h1>{esPersonalLimpieza ? "Mis tareas de limpieza" : "Gestión de limpieza"}</h1>
+                            <p>{esPersonalLimpieza
+                                ? "Consulta tus asignaciones y reporta novedades."
+                                : "Administra la preparación de las habitaciones del hotel."}</p>
+                        </div>
+                        <button type="button" className="btn btn-dorado" onClick={actualizar} disabled={cargando}>
+                            <i className="bi bi-arrow-clockwise me-2"></i>
+                            {cargando ? "Actualizando..." : "Actualizar"}
+                        </button>
+                    </div>
                 </div>
+            </section>
 
-                <button
-                    type="button"
-                    className="btn btn-outline-primary"
-                    onClick={actualizar}
-                    disabled={cargando}
-                >
-                    <i className="bi bi-arrow-clockwise me-2"></i>
-                    Actualizar
-                </button>
+            <div className="container-fluid px-lg-5 limpieza-contenido">
 
-            </div>
+                <div className="row g-3 mb-4">
 
-            <div className="row g-3 mb-4">
+                    {[
+                        ["Pendientes", pendientes, "bi-clock", "text-warning"],
+                        ["En limpieza", enLimpieza, "bi-stars", "text-primary"],
+                        ["Completadas", completadas, "bi-check-circle", "text-success"],
+                        [
+                            "Novedades pendientes",
+                            novedades.filter(n =>
+                                n.estado === "Pendiente"
+                            ).length,
+                            "bi-exclamation-circle",
+                            "text-danger"
+                        ]
+                    ].map(([titulo, cantidad, icono, color]) => (
 
-                {[
-                    ["Pendientes", pendientes, "bi-clock", "text-warning"],
-                    ["En limpieza", enLimpieza, "bi-stars", "text-primary"],
-                    ["Completadas", completadas, "bi-check-circle", "text-success"],
-                    [
-                        "Novedades pendientes",
-                        novedades.filter(n =>
-                            n.estado === "Pendiente"
-                        ).length,
-                        "bi-exclamation-circle",
-                        "text-danger"
-                    ]
-                ].map(([titulo, cantidad, icono, color]) => (
+                        <div
+                            className="col-6 col-lg-3"
+                            key={titulo}
+                        >
 
-                    <div
-                        className="col-6 col-lg-3"
-                        key={titulo}
-                    >
+                            <div className="card limpieza-indicador h-100">
 
-                        <div className="card shadow-sm h-100">
+                                <div className="card-body d-flex align-items-center justify-content-between">
 
-                            <div className="card-body d-flex align-items-center justify-content-between">
+                                    <div>
 
-                                <div>
+                                        <p className="text-muted mb-2">
+                                            {titulo}
+                                        </p>
 
-                                    <p className="text-muted mb-2">
-                                        {titulo}
-                                    </p>
+                                        <h3 className="mb-0">
+                                            {cargando || error ? "—" : cantidad}
+                                        </h3>
 
-                                    <h3 className="mb-0">
-                                        {cantidad}
-                                    </h3>
+                                    </div>
+
+                                    <i className={
+                                        "bi " +
+                                        icono +
+                                        " fs-2 " +
+                                        color
+                                    }></i>
 
                                 </div>
-
-                                <i className={
-                                    "bi " +
-                                    icono +
-                                    " fs-2 " +
-                                    color
-                                }></i>
 
                             </div>
 
                         </div>
 
+                    ))}
+
+                </div>
+
+                <div className="nav nav-tabs mb-4">
+
+                    <button
+                        type="button"
+                        className={
+                            "nav-link " +
+                            (pestana === "limpieza" ? "active" : "")
+                        }
+                        onClick={() =>
+                            cambiarPestana("limpieza")
+                        }
+                    >
+                        <i className="bi bi-stars me-2"></i>
+                        Limpieza
+                    </button>
+
+                    <button
+                        type="button"
+                        className={
+                            "nav-link " +
+                            (pestana === "novedades" ? "active" : "")
+                        }
+                        onClick={() =>
+                            cambiarPestana("novedades")
+                        }
+                    >
+                        <i className="bi bi-clipboard-check me-2"></i>
+                        Novedades
+                    </button>
+
+                </div>
+
+                {error && (
+
+                    <div
+                        className="alert alert-danger"
+                        role="alert"
+                    >
+                        {error}
                     </div>
 
-                ))}
+                )}
 
-            </div>
+                {mensaje && (
 
-            <div className="nav nav-tabs mb-4">
+                    <div
+                        className="alert alert-success"
+                        role="status"
+                    >
+                        {mensaje}
+                    </div>
 
-                <button
-                    type="button"
-                    className={
-                        "nav-link " +
-                        (pestana === "limpieza" ? "active" : "")
-                    }
-                    onClick={() =>
-                        cambiarPestana("limpieza")
-                    }
-                >
-                    <i className="bi bi-stars me-2"></i>
-                    Limpieza
-                </button>
+                )}
 
-                <button
-                    type="button"
-                    className={
-                        "nav-link " +
-                        (pestana === "novedades" ? "active" : "")
-                    }
-                    onClick={() =>
-                        cambiarPestana("novedades")
-                    }
-                >
-                    <i className="bi bi-clipboard-check me-2"></i>
-                    Novedades
-                </button>
+                {pestana === "limpieza" && (
 
-            </div>
+                    <>
 
-            {error && (
+                        {!esPersonalLimpieza && (
 
-                <div
-                    className="alert alert-danger"
-                    role="alert"
-                >
-                    {error}
-                </div>
+                            <section className="card shadow-sm mb-4">
 
-            )}
+                                <div className="card-body">
 
-            {mensaje && (
+                                    <h3>Asignar limpieza</h3>
 
-                <div
-                    className="alert alert-success"
-                    role="status"
-                >
-                    {mensaje}
-                </div>
+                                    <form
+                                        onSubmit={asignarLimpieza}
+                                        className="row g-3 align-items-end mt-1"
+                                    >
 
-            )}
+                                        <div className="col-md-5">
 
-            {pestana === "limpieza" && (
+                                            <label
+                                                htmlFor="limpiezaHabitacion"
+                                                className="form-label"
+                                            >
+                                                Habitación
+                                            </label>
 
-                <>
+                                            <select
+                                                id="limpiezaHabitacion"
+                                                className="form-select"
+                                                value={habitacion}
+                                                onChange={e =>
+                                                    seleccionarHabitacion(
+                                                        e.target.value
+                                                    )
+                                                }
+                                                required
+                                                disabled={cargando}
+                                            >
 
-                    {!esPersonalLimpieza && (
+                                                <option value="">
+                                                    Selecciona una habitación
+                                                </option>
+
+                                                {habitacionesPermitidas
+                                                    .filter(h =>
+                                                        h.estado !== "Ocupada"
+                                                    )
+                                                    .map(h => (
+
+                                                        <option
+                                                            key={h.codigo}
+                                                            value={h.codigo}
+                                                        >
+                                                            {h.codigo} — {h.nombre}
+                                                        </option>
+
+                                                    ))}
+
+                                            </select>
+
+                                        </div>
+
+                                        <div className="col-md-5">
+
+                                            <label
+                                                htmlFor="trabajadorLimpieza"
+                                                className="form-label"
+                                            >
+                                                Personal de limpieza
+                                            </label>
+
+                                            <select
+                                                id="trabajadorLimpieza"
+                                                className="form-select"
+                                                value={persona}
+                                                onChange={e =>
+                                                    setPersona(e.target.value)
+                                                }
+                                                disabled={cargando}
+                                                required
+                                            >
+
+                                                <option value="">
+                                                    Selecciona una persona
+                                                </option>
+
+                                                {trabajadores.map(trabajador => (
+
+                                                    <option
+                                                        key={trabajador.email}
+                                                        value={trabajador.email}
+                                                    >
+                                                        {trabajador.nombre}
+                                                    </option>
+
+                                                ))}
+
+                                            </select>
+
+                                        </div>
+
+                                        <div className="col-md-2">
+
+                                            <button
+                                                type="submit"
+                                                className="btn btn-dorado w-100"
+                                                disabled={cargando}
+                                            >
+                                                Asignar
+                                            </button>
+
+                                        </div>
+
+                                    </form>
+
+                                </div>
+
+                            </section>
+
+                        )}
+
+                        <section className="card shadow-sm">
+
+                            <div className="card-body">
+
+                                <h3>
+                                    {esPersonalLimpieza
+                                        ? "Habitaciones asignadas"
+                                        : "Estado de las habitaciones"}
+                                </h3>
+
+                                <div className="row g-3 my-3">
+
+                                    <div className="col-md-8">
+
+                                        <label
+                                            htmlFor="buscarLimpieza"
+                                            className="form-label"
+                                        >
+                                            Buscar habitación
+                                        </label>
+
+                                        <input
+                                            id="buscarLimpieza"
+                                            className="form-control"
+                                            placeholder="Código o nombre"
+                                            value={busqueda}
+                                            onChange={e =>
+                                                setBusqueda(e.target.value)
+                                            }
+                                        />
+
+                                    </div>
+
+                                    <div className="col-md-4">
+
+                                        <label
+                                            htmlFor="filtroLimpieza"
+                                            className="form-label"
+                                        >
+                                            Estado de limpieza
+                                        </label>
+
+                                        <select
+                                            id="filtroLimpieza"
+                                            className="form-select"
+                                            value={filtroEstado}
+                                            onChange={e =>
+                                                setFiltroEstado(e.target.value)
+                                            }
+                                        >
+
+                                            <option value="Todos">
+                                                Todos
+                                            </option>
+
+                                            <option value="Pendiente">
+                                                Pendiente
+                                            </option>
+
+                                            <option value="En limpieza">
+                                                En limpieza
+                                            </option>
+
+                                            <option value="Completada">
+                                                Completada
+                                            </option>
+
+                                        </select>
+
+                                    </div>
+
+                                </div>
+
+                                <div className="table-responsive">
+
+                                    <table className="table table-striped align-middle">
+
+                                        <thead>
+
+                                            <tr>
+                                                <th>Código</th>
+                                                <th>Habitación</th>
+                                                <th>Responsable</th>
+                                                <th>Limpieza</th>
+                                                <th>Acciones</th>
+                                            </tr>
+
+                                        </thead>
+
+                                        <tbody>
+
+                                            {habitacionesVisibles.map(h => {
+
+                                                const datos = limpiezas[h.codigo];
+
+                                                return (
+
+                                                    <tr key={h.codigo}>
+
+                                                        <td>{h.codigo}</td>
+
+                                                        <td>{h.nombre}</td>
+
+                                                        <td>
+                                                            {nombrePersona(datos.persona)}
+                                                        </td>
+
+                                                        <td>
+
+                                                            <span className={
+                                                                "badge " +
+                                                                (
+                                                                    datos.estado === "Completada"
+                                                                        ? "bg-success"
+                                                                        : datos.estado === "En limpieza"
+                                                                            ? "bg-primary"
+                                                                            : "bg-warning text-dark"
+                                                                )
+                                                            }>
+                                                                {datos.estado}
+                                                            </span>
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            <div className="d-flex flex-wrap gap-2">
+
+                                                                {datos.estado === "En limpieza" && (
+
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn btn-sm btn-success"
+                                                                        onClick={() =>
+                                                                            completarLimpieza(h.codigo)
+                                                                        }
+                                                                        disabled={cargando}
+                                                                    >
+                                                                        Completar
+                                                                    </button>
+
+                                                                )}
+
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-sm btn-outline-primary"
+                                                                    onClick={() => {
+
+                                                                        setHabitacionNovedad(h.codigo);
+                                                                        cambiarPestana("novedades");
+                                                                    }}
+                                                                >
+                                                                    Reportar novedad
+                                                                </button>
+
+                                                            </div>
+
+                                                        </td>
+
+                                                    </tr>
+                                                );
+                                            })}
+
+                                            {habitacionesFiltradas.length === 0 && (
+
+                                                <tr>
+
+                                                    <td
+                                                        colSpan="5"
+                                                        className="text-center text-muted py-4"
+                                                    >
+                                                        {cargando
+                                                            ? "Cargando habitaciones..."
+                                                            : "No existen habitaciones para mostrar."}
+                                                    </td>
+
+                                                </tr>
+
+                                            )}
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                                <div className="limpieza-paginacion">
+                                    <p className="text-muted mb-0">
+                                        {habitacionesFiltradas.length === 0
+                                            ? "0 habitaciones encontradas"
+                                            : `Mostrando ${(paginaActual - 1) * porPagina + 1}–${Math.min(paginaActual * porPagina, habitacionesFiltradas.length)} de ${habitacionesFiltradas.length} habitaciones`}
+                                    </p>
+                                    <div className="d-flex align-items-center gap-3">
+                                        <button type="button" className="btn btn-outline-primary" disabled={paginaActual === 1} onClick={() => setPagina(paginaActual - 1)}>
+                                            <i className="bi bi-chevron-left me-1"></i>Anterior
+                                        </button>
+                                        <span>{paginaActual} / {totalPaginas}</span>
+                                        <button type="button" className="btn btn-outline-primary" disabled={paginaActual === totalPaginas} onClick={() => setPagina(paginaActual + 1)}>
+                                            Siguiente<i className="bi bi-chevron-right ms-1"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                    </>
+                )}
+
+                {pestana === "novedades" && (
+
+                    <>
 
                         <section className="card shadow-sm mb-4">
 
                             <div className="card-body">
 
-                                <h3>Asignar limpieza</h3>
+                                <h3>Registrar novedad</h3>
+
+                                <p className="text-muted">
+                                    Reporta daños, problemas de mantenimiento
+                                    u otras situaciones detectadas en las habitaciones.
+                                </p>
 
                                 <form
-                                    onSubmit={asignarLimpieza}
-                                    className="row g-3 align-items-end mt-1"
+                                    onSubmit={registrarNovedad}
+                                    className="row g-3"
                                 >
 
-                                    <div className="col-md-5">
+                                    <div className="col-md-6">
 
                                         <label
-                                            htmlFor="limpiezaHabitacion"
+                                            htmlFor="novedadHabitacion"
                                             className="form-label"
                                         >
                                             Habitación
                                         </label>
 
                                         <select
-                                            id="limpiezaHabitacion"
+                                            id="novedadHabitacion"
                                             className="form-select"
-                                            value={habitacion}
+                                            value={habitacionNovedad}
                                             onChange={e =>
-                                                seleccionarHabitacion(
+                                                setHabitacionNovedad(
                                                     e.target.value
                                                 )
                                             }
@@ -575,59 +919,16 @@ export default function Page10({ user }) {
                                         >
 
                                             <option value="">
-                                                Selecciona una habitación
+                                                Selecciona habitación
                                             </option>
 
-                                            {habitacionesPermitidas
-                                                .filter(h =>
-                                                    h.estado !== "Ocupada"
-                                                )
-                                                .map(h => (
-
-                                                    <option
-                                                        key={h.codigo}
-                                                        value={h.codigo}
-                                                    >
-                                                        {h.codigo} — {h.nombre}
-                                                    </option>
-
-                                                ))}
-
-                                        </select>
-
-                                    </div>
-
-                                    <div className="col-md-5">
-
-                                        <label
-                                            htmlFor="trabajadorLimpieza"
-                                            className="form-label"
-                                        >
-                                            Personal de limpieza
-                                        </label>
-
-                                        <select
-                                            id="trabajadorLimpieza"
-                                            className="form-select"
-                                            value={persona}
-                                            onChange={e =>
-                                                setPersona(e.target.value)
-                                            }
-                                            disabled={cargando}
-                                            required
-                                        >
-
-                                            <option value="">
-                                                Selecciona una persona
-                                            </option>
-
-                                            {trabajadores.map(trabajador => (
+                                            {habitacionesPermitidas.map(h => (
 
                                                 <option
-                                                    key={trabajador.email}
-                                                    value={trabajador.email}
+                                                    key={h.codigo}
+                                                    value={h.codigo}
                                                 >
-                                                    {trabajador.nombre}
+                                                    {h.codigo} — {h.nombre}
                                                 </option>
 
                                             ))}
@@ -636,14 +937,46 @@ export default function Page10({ user }) {
 
                                     </div>
 
-                                    <div className="col-md-2">
+                                    <div className="col-12">
+
+                                        <label
+                                            htmlFor="descripcionNovedad"
+                                            className="form-label"
+                                        >
+                                            Descripción de la novedad
+                                        </label>
+
+                                        <textarea
+                                            id="descripcionNovedad"
+                                            className="form-control"
+                                            rows={4}
+                                            placeholder="Describe el problema encontrado..."
+                                            value={descripcion}
+                                            onChange={e =>
+                                                setDescripcion(e.target.value)
+                                            }
+                                            minLength={5}
+                                            maxLength={500}
+                                            disabled={cargando}
+                                            required
+                                        />
+
+                                        <div className="form-text text-end">
+
+                                            {descripcion.length}/500 caracteres
+
+                                        </div>
+
+                                    </div>
+
+                                    <div className="col-12">
 
                                         <button
                                             type="submit"
-                                            className="btn btn-primary w-100"
+                                            className="btn btn-dorado"
                                             disabled={cargando}
                                         >
-                                            Asignar
+                                            Registrar novedad
                                         </button>
 
                                     </div>
@@ -654,113 +987,103 @@ export default function Page10({ user }) {
 
                         </section>
 
-                    )}
+                        <section className="card shadow-sm">
 
-                    <section className="card shadow-sm">
+                            <div className="card-body">
 
-                        <div className="card-body">
+                                <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
-                            <h3>
-                                {esPersonalLimpieza
-                                    ? "Habitaciones asignadas"
-                                    : "Estado de las habitaciones"}
-                            </h3>
-
-                            <div className="row g-3 my-3">
-
-                                <div className="col-md-8">
-
-                                    <label
-                                        htmlFor="buscarLimpieza"
-                                        className="form-label"
-                                    >
-                                        Buscar habitación
-                                    </label>
-
-                                    <input
-                                        id="buscarLimpieza"
-                                        className="form-control"
-                                        placeholder="Código o nombre"
-                                        value={busqueda}
-                                        onChange={e =>
-                                            setBusqueda(e.target.value)
-                                        }
-                                    />
-
-                                </div>
-
-                                <div className="col-md-4">
-
-                                    <label
-                                        htmlFor="filtroLimpieza"
-                                        className="form-label"
-                                    >
-                                        Estado de limpieza
-                                    </label>
+                                    <h3 className="mb-0">
+                                        {esPersonalLimpieza
+                                            ? "Mis novedades"
+                                            : "Novedades registradas"}
+                                    </h3>
 
                                     <select
-                                        id="filtroLimpieza"
-                                        className="form-select"
-                                        value={filtroEstado}
+                                        className="form-select w-auto"
+                                        aria-label="Filtrar novedades"
+                                        value={filtroNovedad}
                                         onChange={e =>
-                                            setFiltroEstado(e.target.value)
+                                            setFiltroNovedad(e.target.value)
                                         }
                                     >
 
                                         <option value="Todos">
-                                            Todos
+                                            Todas
                                         </option>
 
                                         <option value="Pendiente">
-                                            Pendiente
+                                            Pendientes
                                         </option>
 
-                                        <option value="En limpieza">
-                                            En limpieza
-                                        </option>
-
-                                        <option value="Completada">
-                                            Completada
+                                        <option value="Resuelta">
+                                            Resueltas
                                         </option>
 
                                     </select>
 
                                 </div>
 
-                            </div>
+                                <div className="table-responsive">
 
-                            <div className="table-responsive">
+                                    <table className="table table-striped align-middle">
 
-                                <table className="table table-striped align-middle">
+                                        <thead>
 
-                                    <thead>
+                                            <tr>
+                                                <th>Número</th>
+                                                <th>Habitación</th>
+                                                <th>Descripción</th>
+                                                <th>Responsable</th>
+                                                <th>Fecha</th>
+                                                <th>Estado</th>
 
-                                        <tr>
-                                            <th>Código</th>
-                                            <th>Habitación</th>
-                                            <th>Responsable</th>
-                                            <th>Limpieza</th>
-                                            <th>Acciones</th>
-                                        </tr>
+                                                {!esPersonalLimpieza && (
+                                                    <th>Acciones</th>
+                                                )}
 
-                                    </thead>
+                                            </tr>
 
-                                    <tbody>
+                                        </thead>
 
-                                        {habitacionesFiltradas.map(h => {
+                                        <tbody>
 
-                                            const datos = limpiezas[h.codigo];
+                                            {novedadesFiltradas.map(novedad => (
 
-                                            return (
+                                                <tr key={novedad.id}>
 
-                                                <tr key={h.codigo}>
-
-                                                    <td>{h.codigo}</td>
-
-                                                    <td>{h.nombre}</td>
+                                                    <td>{novedad.id}</td>
 
                                                     <td>
-                                                        {nombrePersona(datos.persona)}
+
+                                                        {novedad.habitacion}
+
+                                                        <small className="d-block text-muted">
+                                                            {nombreHabitacion(
+                                                                novedad.habitacion
+                                                            )}
+                                                        </small>
+
+                                                    </td>
+
+                                                    <td>{novedad.descripcion}</td>
+
+                                                    <td>
+                                                        {nombrePersona(
+                                                            novedad.responsable
+                                                        )}
+                                                    </td>
+
+                                                    <td>
+
+                                                        {new Date(novedad.fecha).toLocaleDateString("es-CL", {
+                                                            day: "2-digit", month: "2-digit", year: "numeric"
+                                                        })}
+                                                        {" "}
+                                                        {new Date(novedad.fecha).toLocaleTimeString("es-CL", {
+                                                            hour: "2-digit", minute: "2-digit", hour12: false
+                                                        })}
+
                                                     </td>
 
                                                     <td>
@@ -768,367 +1091,76 @@ export default function Page10({ user }) {
                                                         <span className={
                                                             "badge " +
                                                             (
-                                                                datos.estado === "Completada"
+                                                                novedad.estado === "Resuelta"
                                                                     ? "bg-success"
-                                                                    : datos.estado === "En limpieza"
-                                                                        ? "bg-primary"
-                                                                        : "bg-warning text-dark"
+                                                                    : "bg-warning text-dark"
                                                             )
                                                         }>
-                                                            {datos.estado}
+                                                            {novedad.estado}
                                                         </span>
 
                                                     </td>
 
-                                                    <td>
+                                                    {!esPersonalLimpieza && (
 
-                                                        <div className="d-flex flex-wrap gap-2">
+                                                        <td>
 
-                                                            {datos.estado === "En limpieza" && (
+                                                            {novedad.estado === "Pendiente" && (
 
                                                                 <button
                                                                     type="button"
                                                                     className="btn btn-sm btn-success"
                                                                     onClick={() =>
-                                                                        completarLimpieza(h.codigo)
+                                                                        resolverNovedad(novedad)
                                                                     }
                                                                     disabled={cargando}
                                                                 >
-                                                                    Completar
+                                                                    Resolver
                                                                 </button>
 
                                                             )}
 
-                                                            <button
-                                                                type="button"
-                                                                className="btn btn-sm btn-outline-primary"
-                                                                onClick={() => {
+                                                        </td>
 
-                                                                    setHabitacionNovedad(h.codigo);
-                                                                    cambiarPestana("novedades");
-                                                                }}
-                                                            >
-                                                                Reportar novedad
-                                                            </button>
+                                                    )}
 
-                                                        </div>
+                                                </tr>
 
+                                            ))}
+
+                                            {novedadesFiltradas.length === 0 && (
+
+                                                <tr>
+
+                                                    <td
+                                                        colSpan={
+                                                            esPersonalLimpieza
+                                                                ? 6
+                                                                : 7
+                                                        }
+                                                        className="text-center text-muted py-4"
+                                                    >
+                                                        No existen novedades para mostrar.
                                                     </td>
 
                                                 </tr>
-                                            );
-                                        })}
 
-                                        {habitacionesFiltradas.length === 0 && (
-
-                                            <tr>
-
-                                                <td
-                                                    colSpan="5"
-                                                    className="text-center text-muted py-4"
-                                                >
-                                                    {cargando
-                                                        ? "Cargando habitaciones..."
-                                                        : "No existen habitaciones para mostrar."}
-                                                </td>
-
-                                            </tr>
-
-                                        )}
-
-                                    </tbody>
-
-                                </table>
-
-                            </div>
-
-                        </div>
-
-                    </section>
-
-                </>
-            )}
-
-            {pestana === "novedades" && (
-
-                <>
-
-                    <section className="card shadow-sm mb-4">
-
-                        <div className="card-body">
-
-                            <h3>Registrar novedad</h3>
-
-                            <p className="text-muted">
-                                Reporta daños, problemas de mantenimiento
-                                u otras situaciones detectadas en las habitaciones.
-                            </p>
-
-                            <form
-                                onSubmit={registrarNovedad}
-                                className="row g-3"
-                            >
-
-                                <div className="col-md-6">
-
-                                    <label
-                                        htmlFor="novedadHabitacion"
-                                        className="form-label"
-                                    >
-                                        Habitación
-                                    </label>
-
-                                    <select
-                                        id="novedadHabitacion"
-                                        className="form-select"
-                                        value={habitacionNovedad}
-                                        onChange={e =>
-                                            setHabitacionNovedad(
-                                                e.target.value
-                                            )
-                                        }
-                                        required
-                                        disabled={cargando}
-                                    >
-
-                                        <option value="">
-                                            Selecciona habitación
-                                        </option>
-
-                                        {habitacionesPermitidas.map(h => (
-
-                                            <option
-                                                key={h.codigo}
-                                                value={h.codigo}
-                                            >
-                                                {h.codigo} — {h.nombre}
-                                            </option>
-
-                                        ))}
-
-                                    </select>
-
-                                </div>
-
-                                <div className="col-12">
-
-                                    <label
-                                        htmlFor="descripcionNovedad"
-                                        className="form-label"
-                                    >
-                                        Descripción de la novedad
-                                    </label>
-
-                                    <textarea
-                                        id="descripcionNovedad"
-                                        className="form-control"
-                                        rows={4}
-                                        placeholder="Describe el problema encontrado..."
-                                        value={descripcion}
-                                        onChange={e =>
-                                            setDescripcion(e.target.value)
-                                        }
-                                        minLength={5}
-                                        maxLength={500}
-                                        disabled={cargando}
-                                        required
-                                    />
-
-                                    <div className="form-text text-end">
-
-                                        {descripcion.length}/500 caracteres
-
-                                    </div>
-
-                                </div>
-
-                                <div className="col-12">
-
-                                    <button
-                                        type="submit"
-                                        className="btn btn-primary"
-                                        disabled={cargando}
-                                    >
-                                        Registrar novedad
-                                    </button>
-
-                                </div>
-
-                            </form>
-
-                        </div>
-
-                    </section>
-
-                    <section className="card shadow-sm">
-
-                        <div className="card-body">
-
-                            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-
-                                <h3 className="mb-0">
-                                    {esPersonalLimpieza
-                                        ? "Mis novedades"
-                                        : "Novedades registradas"}
-                                </h3>
-
-                                <select
-                                    className="form-select w-auto"
-                                    aria-label="Filtrar novedades"
-                                    value={filtroNovedad}
-                                    onChange={e =>
-                                        setFiltroNovedad(e.target.value)
-                                    }
-                                >
-
-                                    <option value="Todos">
-                                        Todas
-                                    </option>
-
-                                    <option value="Pendiente">
-                                        Pendientes
-                                    </option>
-
-                                    <option value="Resuelta">
-                                        Resueltas
-                                    </option>
-
-                                </select>
-
-                            </div>
-
-                            <div className="table-responsive">
-
-                                <table className="table table-striped align-middle">
-
-                                    <thead>
-
-                                        <tr>
-                                            <th>Número</th>
-                                            <th>Habitación</th>
-                                            <th>Descripción</th>
-                                            <th>Responsable</th>
-                                            <th>Fecha</th>
-                                            <th>Estado</th>
-
-                                            {!esPersonalLimpieza && (
-                                                <th>Acciones</th>
                                             )}
 
-                                        </tr>
+                                        </tbody>
 
-                                    </thead>
+                                    </table>
 
-                                    <tbody>
-
-                                        {novedadesFiltradas.map(novedad => (
-
-                                            <tr key={novedad.id}>
-
-                                                <td>{novedad.id}</td>
-
-                                                <td>
-
-                                                    {novedad.habitacion}
-
-                                                    <small className="d-block text-muted">
-                                                        {nombreHabitacion(
-                                                            novedad.habitacion
-                                                        )}
-                                                    </small>
-
-                                                </td>
-
-                                                <td>{novedad.descripcion}</td>
-
-                                                <td>
-                                                    {nombrePersona(
-                                                        novedad.responsable
-                                                    )}
-                                                </td>
-
-                                                <td>
-
-                                                    {new Date(
-                                                        novedad.fecha
-                                                    ).toLocaleString("es-CL")}
-
-                                                </td>
-
-                                                <td>
-
-                                                    <span className={
-                                                        "badge " +
-                                                        (
-                                                            novedad.estado === "Resuelta"
-                                                                ? "bg-success"
-                                                                : "bg-warning text-dark"
-                                                        )
-                                                    }>
-                                                        {novedad.estado}
-                                                    </span>
-
-                                                </td>
-
-                                                {!esPersonalLimpieza && (
-
-                                                    <td>
-
-                                                        {novedad.estado === "Pendiente" && (
-
-                                                            <button
-                                                                type="button"
-                                                                className="btn btn-sm btn-success"
-                                                                onClick={() =>
-                                                                    resolverNovedad(novedad)
-                                                                }
-                                                                disabled={cargando}
-                                                            >
-                                                                Resolver
-                                                            </button>
-
-                                                        )}
-
-                                                    </td>
-
-                                                )}
-
-                                            </tr>
-
-                                        ))}
-
-                                        {novedadesFiltradas.length === 0 && (
-
-                                            <tr>
-
-                                                <td
-                                                    colSpan={
-                                                        esPersonalLimpieza
-                                                            ? 6
-                                                            : 7
-                                                    }
-                                                    className="text-center text-muted py-4"
-                                                >
-                                                    No existen novedades para mostrar.
-                                                </td>
-
-                                            </tr>
-
-                                        )}
-
-                                    </tbody>
-
-                                </table>
+                                </div>
 
                             </div>
 
-                        </div>
+                        </section>
 
-                    </section>
+                    </>
+                )}
 
-                </>
-            )}
-
+            </div>
         </main>
     );
 }

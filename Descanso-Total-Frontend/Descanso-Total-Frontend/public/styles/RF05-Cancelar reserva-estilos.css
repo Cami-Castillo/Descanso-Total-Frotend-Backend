@@ -1,66 +1,329 @@
-/*NAVBAR*/
-
-:root {
-    --dt-navy: #0b2d48;
-    --dt-gold: #bd902f;
+.hotel-cancelacion {
+    background-color: #F8F5F0;
+    min-height: 75vh;
 }
 
-.barra-personalizada {
-    background-color: white;
-    padding: 10px 15px;
-    position: relative;
-    z-index: 1000;
+.cancelacion-banner {
+    background: linear-gradient(120deg, #082B4C, #163D63);
+    padding: 50px 20px;
+    text-align: center;
+    border-bottom: 2px solid #D4A64E;
 }
 
-.logo {
+.cancelacion-banner > span {
+    color: #E5C581;
+    font-size: 12px;
+    letter-spacing: 3px;
+    font-weight: 600;
+}
+
+.cancelacion-banner h1 {
+    color: #FFFFFF;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 500;
+    margin: 15px 0;
+}
+
+.cancelacion-banner p {
+    color: #FFFFFF;
+    margin-bottom: 0;
+}
+
+.cancelacion-contenido {
+    padding-top: 40px;
+    padding-bottom: 60px;
+}
+
+.cancelacion-panel {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    padding: 30px;
+    margin-bottom: 25px;
+}
+
+.hotel-cancelacion .form-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.hotel-cancelacion .form-control {
+    min-height: 46px;
+    background-color: #FCFBF9;
+}
+
+.hotel-cancelacion .btn {
+    border-radius: 30px;
+    padding: 12px 22px;
+}
+
+.cancelacion-alojamiento {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.cancelacion-alojamiento > img {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
     display: block;
-    width: 230px;
-    max-width: 100%;
-    height: auto;
 }
 
-.nav-link {
-    color: var(--dt-navy);
-    font-size: 18px;
+.cancelacion-alojamiento-body {
+    padding: 30px;
 }
 
-.nav-link:hover {
-    color: var(--dt-gold);
+.cancelacion-alojamiento h2,
+.cancelacion-panel h2,
+.cancelacion-exito h2 {
+    color: #082B4C;
+    font-family: Georgia, serif;
+    font-size: 28px;
+    font-weight: 500;
 }
 
-.nav-link.active {
-    color: var(--dt-gold) !important;
+.cancelacion-estado {
+    display: inline-block;
+    padding: 7px 14px;
+    border-radius: 20px;
+    background-color: #EDF0F2;
+    color: #46515D;
+    font-size: 13px;
+    font-weight: 600;
 }
 
-.dropdown-menu {
-    position: absolute !important;
-    z-index: 2000;
-    background-color: white;
-    border: 1px solid #ddd;
+.cancelacion-solicitada {
+    background-color: #FFF2D7;
+    color: #805D25;
 }
 
-.dropdown-item {
-    color: var(--dt-navy);
+.cancelacion-confirmada {
+    background-color: #E4F3E9;
+    color: #287345;
 }
 
-.dropdown-item:hover {
-    color: var(--dt-gold);
-    background-color: #f8f9fa;
+.cancelacion-checkin {
+    background-color: #E3EEF9;
+    color: #163D63;
 }
 
+.cancelacion-checkout {
+    background-color: #EDF0F2;
+    color: #46515D;
+}
 
-.portal-privado {
-    border: 1px solid var(--dt-navy);
-    border-radius: 6px;
-    padding: 9px 14px;
-    color: var(--dt-navy);
-    background-color: white;
+.cancelacion-cancelada {
+    background-color: #FBE7E7;
+    color: #A12C2C;
+}
+
+.cancelacion-codigo {
+    background-color: #F8F5F0;
+    border-radius: 8px;
+    padding: 18px;
+    margin: 24px 0;
+}
+
+.cancelacion-codigo span {
+    display: block;
+    color: #687582;
+    font-size: 13px;
+}
+
+.cancelacion-codigo strong {
+    display: block;
+    color: #082B4C;
+    font-size: 20px;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+}
+
+.cancelacion-dato {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    border-bottom: 1px solid #F0EFEC;
+    padding: 14px 0;
+    font-size: 14px;
+}
+
+.cancelacion-dato span {
+    color: #687582;
+}
+
+.cancelacion-dato strong {
+    color: #082B4C;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.cancelacion-resumen {
+    border-top: 3px solid #D4A64E;
+    position: sticky;
+    top: 25px;
+}
+
+.cancelacion-etiqueta {
+    color: #96702F;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 600;
+}
+
+.cancelacion-resumen h2 {
+    margin-top: 15px;
+    margin-bottom: 22px;
+}
+
+.cancelacion-devolucion {
+    background-color: #F8F5F0;
+    border: 1px solid #E4DED4;
+    border-radius: 8px;
+    padding: 22px;
+    margin-top: 24px;
+}
+
+.cancelacion-devolucion span {
+    color: #687582;
+    font-size: 14px;
+    display: block;
+}
+
+.cancelacion-devolucion strong {
+    color: #082B4C;
+    font-size: 32px;
+    display: block;
+    margin-top: 5px;
+}
+
+.cancelacion-devolucion p {
+    color: #687582;
+    font-size: 13px;
+    margin-top: 8px;
+    margin-bottom: 0;
+}
+
+.cancelacion-advertencia {
+    background-color: #FFF6E5;
+    border: 1px solid #E9D5AD;
+    border-radius: 8px;
+    padding: 18px;
+    margin-top: 25px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    color: #805D25;
+}
+
+.cancelacion-advertencia > i {
+    font-size: 23px;
+}
+
+.cancelacion-advertencia p {
+    font-size: 13px;
+    margin-top: 7px;
+    margin-bottom: 0;
+}
+
+.cancelacion-nota {
+    color: #687582;
+    font-size: 12px;
+    text-align: center;
+    margin-top: 18px;
+    margin-bottom: 0;
+}
+
+.cancelacion-exito {
+    background-color: #FFFFFF;
+    border: 1px solid #DEDCD7;
+    border-top: 3px solid #D4A64E;
+    border-radius: 12px;
+    padding: 45px;
+    max-width: 750px;
+    margin: 35px auto;
+    text-align: center;
+}
+
+.cancelacion-exito-icono {
+    width: 80px;
+    height: 80px;
+    background-color: #E4F3E9;
+    border-radius: 50%;
+    color: #287345;
     display: flex;
     align-items: center;
-    gap: 7px;
+    justify-content: center;
+    font-size: 40px;
+    margin: 0 auto 25px;
 }
 
-.portal-privado:hover {
-    background-color: var(--dt-navy);
-    color: white;
+.cancelacion-exito > span {
+    color: #96702F;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+}
+
+.cancelacion-exito h2 {
+    margin: 18px 0;
+}
+
+.cancelacion-exito > p {
+    color: #687582;
+}
+
+.cancelacion-vacio {
+    text-align: center;
+    padding: 55px 25px;
+}
+
+.cancelacion-vacio > i {
+    color: #96702F;
+    font-size: 55px;
+}
+
+.cancelacion-vacio h2 {
+    margin: 20px 0;
+}
+
+.cancelacion-vacio p {
+    color: #687582;
+    margin-bottom: 0;
+}
+
+@media (max-width: 991.98px) {
+
+    .cancelacion-resumen {
+        position: static;
+    }
+
+}
+
+@media (max-width: 575.98px) {
+
+    .cancelacion-contenido {
+        padding-top: 25px;
+    }
+
+    .cancelacion-panel,
+    .cancelacion-alojamiento-body {
+        padding: 20px;
+    }
+
+    .cancelacion-alojamiento > img {
+        height: 220px;
+    }
+
+    .cancelacion-exito {
+        padding: 25px 18px;
+    }
+
+    .cancelacion-devolucion strong {
+        font-size: 27px;
+    }
+
 }

@@ -4,6 +4,9 @@ import { api } from "../services/api";
 const moneda = valor =>
     "$" + Number(valor ?? 0).toLocaleString("es-CL");
 
+const fechaVisible = valor =>
+    valor ? valor.substring(0, 10).split("-").reverse().join("-") : "-";
+
 function hoy() {
 
     return new Intl.DateTimeFormat("sv-SE", {
@@ -400,7 +403,7 @@ export default function Page19({ exportarCSV }) {
 
     return (
 
-        <section>
+        <section className="reportes-costos">
 
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
@@ -416,7 +419,7 @@ export default function Page19({ exportarCSV }) {
 
                 <button
                     type="button"
-                    className="btn btn-primary d-print-none"
+                    className="btn btn-dorado d-print-none"
                     onClick={nuevoCosto}
                     disabled={cargando}
                 >
@@ -500,7 +503,7 @@ export default function Page19({ exportarCSV }) {
 
                             <button
                                 type="submit"
-                                className="btn btn-primary w-100"
+                                className="btn btn-dorado w-100"
                                 disabled={cargando}
                             >
                                 Consultar
@@ -526,7 +529,7 @@ export default function Page19({ exportarCSV }) {
                     <p className="text-muted mt-3 mb-0">
 
                         {periodo
-                            ? `Período: ${periodo.desde} al ${periodo.hasta}`
+                            ? `Período: ${fechaVisible(periodo.desde)} al ${fechaVisible(periodo.hasta)}`
                             : "Todos los gastos registrados."}
 
                     </p>
@@ -561,7 +564,7 @@ export default function Page19({ exportarCSV }) {
 
                         <div className="col-md-4" key={titulo}>
 
-                            <div className="card shadow-sm h-100">
+                            <div className="card reporte-indicador h-100">
 
                                 <div className="card-body d-flex justify-content-between align-items-center">
 
@@ -777,7 +780,7 @@ export default function Page19({ exportarCSV }) {
                     <div className="card-body">
 
                         <h3 className="h5 mb-4">
-                            Distribución de costos por categoría
+                            Distribución de costos por categoría (período consultado)
                         </h3>
 
                         {distribucion
@@ -976,7 +979,7 @@ export default function Page19({ exportarCSV }) {
 
                                         <td>{costo.id}</td>
 
-                                        <td>{costo.fecha}</td>
+                                        <td>{fechaVisible(costo.fecha)}</td>
 
                                         <td>{costo.categoria}</td>
 
