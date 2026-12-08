@@ -1,14 +1,10 @@
-
 let session = null;
 let refreshing = null;
 
-// Obtener el usuario de la sesión actual
-
 export function usuario() {
+
     return session;
 }
-
-// Procesar la respuesta del backend
 
 async function decode(r) {
 
@@ -34,8 +30,6 @@ async function decode(r) {
     return body ? JSON.parse(body) : null;
 }
 
-// Comunicación con el microservicio de usuarios
-
 async function auth(path, body) {
 
     const respuesta = await fetch(
@@ -53,30 +47,31 @@ async function auth(path, body) {
     return decode(respuesta);
 }
 
-// Renovar la sesión
-
 export async function refresh() {
 
     if (!refreshing) {
 
         refreshing = auth("refresh")
             .then(datos => {
+
                 session = datos;
+
                 return session;
             })
             .catch(() => {
+
                 session = null;
+
                 return null;
             })
             .finally(() => {
+
                 refreshing = null;
             });
     }
 
     return refreshing;
 }
-
-// Iniciar sesión
 
 export async function login(email, password) {
 
@@ -88,54 +83,38 @@ export async function login(email, password) {
     return session;
 }
 
-// Cerrar sesión
+export async function registro(nombre, email, password) {
+
+    return auth("registro", {
+        nombre,
+        email,
+        password
+    });
+}
 
 export async function logout() {
 
     try {
+
         await auth("logout");
+
     } finally {
+
         session = null;
+
         window.location.href = "/";
     }
 }
 
-// Identificar solicitudes públicas
-
-function esPublica(path, method) {
-
-    const ruta = path.split("?")[0];
-
-    if (method === "GET") {
-
-        return [
-            "/habitaciones/catalogo",
-            "/habitaciones/disponibles"
-        ].includes(ruta);
-    }
-
-    if (method === "POST") {
-
-        return [
-            "/reservas",
-            "/reservas/consulta",
-            "/reservas/modificar",
-            "/reservas/servicios",
-            "/reservas/cancelar"
-        ].includes(ruta);
-    }
-
-    return false;
-}
-
-// Comunicación con el microservicio hotelero
-
-export async function api(path, method = "GET", body) {
-
-    const publica = esPublica(path, method);
+async function solicitar(
+    ruta,
+    method = "GET",
+    body,
+    publica = false
+) {
 
     const run = () => fetch(
-        "/api/v1/servicios" + path,
+        ruta,
         {
             method,
             credentials: "same-origin",
@@ -161,7 +140,7 @@ export async function api(path, method = "GET", body) {
 
     let respuesta = await run();
 
-    if (respuesta.status === 401 && session && !publica) {
+    if (respuesta.status === 401 && !publica) {
 
         if (await refresh()) {
 
@@ -169,7 +148,9 @@ export async function api(path, method = "GET", body) {
 
         } else {
 
-            window.location.reload();
+            session = null;
+
+            window.location.href = "/login";
 
             throw new Error("Sesión vencida");
         }
@@ -178,7 +159,68 @@ export async function api(path, method = "GET", body) {
     return decode(respuesta);
 }
 
-// Buscar una reserva desde el panel del personal
+function esPublica(path, method) {
+
+    const ruta = path.split("?")[0];
+
+    return method === "GET" && [
+        "/habitaciones/catalogo",
+        "/habitaciones/disponibles"
+    ].includes(ruta);
+}
+
+export function api(path, method = "GET", body) {
+
+    method = method.toUpperCase();
+
+    return solicitar(
+        "/api/v1/servicios" + path,
+        method,
+        body,
+        esPublica(path, method)
+    );
+}
+
+export function personal(path = "", method = "GET", body) {
+
+    return solicitar(
+        "/api/v1/personal" + path,
+        method.toUpperCase(),
+        body
+    );
+}
+
+export function perfil() {
+
+    return solicitar(
+        "/api/v1/acceso/me"
+    );
+}
+
+export async function actualizarPerfil(datos) {
+
+    const resultado = await solicitar(
+        "/api/v1/acceso/me",
+        "PUT",
+        datos
+    );
+
+    if (datos.passwordNueva) {
+
+        session = null;
+
+        window.location.href = "/login";
+
+    } else if (session) {
+
+        session = {
+            ...session,
+            nombre: resultado.nombre
+        };
+    }
+
+    return resultado;
+}
 
 export function detalle(codigo) {
 
@@ -187,8 +229,6 @@ export function detalle(codigo) {
         encodeURIComponent(codigo.trim().toUpperCase())
     );
 }
-
-// Consultar habitaciones disponibles
 
 export function disponibilidad(entrada, salida, personas) {
 

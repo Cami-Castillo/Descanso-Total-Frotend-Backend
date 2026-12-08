@@ -1,12 +1,17 @@
-
 import React, { useEffect, useState } from "react";
 
 import Login from "./components/Login";
 import Navbar from "./components/Navbar";
 import NavbarAdmin from "./components/NavbarAdmin";
 
-import { refresh } from "./services/api";
-import { permitido, rolesRuta, inicioRol } from "./routes/permisos";
+import { refresh, usuario } from "./services/api";
+
+import {
+    permitido,
+    rolesRuta,
+    inicioRol,
+    esPersonal
+} from "./routes/permisos";
 
 import Page0 from "./pages/Page0";
 import Page1 from "./pages/Page1";
@@ -21,8 +26,9 @@ import Page9 from "./pages/Page9";
 import Page10 from "./pages/Page10";
 import Page11 from "./pages/Page11";
 import Page12 from "./pages/Page12";
-
-// Rutas de la aplicación
+import Page13 from "./pages/Page13";
+import Page14 from "./pages/Page14";
+import Page15 from "./pages/Page15";
 
 const routes = {
     "/contacto": Page0,
@@ -37,23 +43,24 @@ const routes = {
     "/rf07-check-in": Page9,
     "/rf08-gestionar-limpieza": Page10,
     "/rf09-check-out-y-cobro": Page11,
-    "/rf10-reportes": Page12
+    "/rf10-reportes": Page12,
+    "/registro": Page13,
+    "/mi-cuenta": Page14,
+    "/mis-reservas": Page15
 };
 
-// Rutas exclusivas del personal
-
-const rutasAdmin = Object.keys(rolesRuta);
+const rutasProtegidas = Object.keys(rolesRuta);
 
 export default function App() {
 
-    const [path, setPath] = useState(
-        window.location.pathname
+    const [ubicacion, setUbicacion] = useState(
+        window.location.pathname + window.location.search
     );
 
     const [user, setUser] = useState(null);
     const [ready, setReady] = useState(false);
 
-    // Recuperar la sesión al recargar la página
+    const path = ubicacion.split("?")[0];
 
     useEffect(() => {
 
@@ -63,27 +70,51 @@ export default function App() {
 
     }, []);
 
-    // Redirigir al trabajador después del login
+    function irA(destino, reemplazar = false) {
+
+        if (reemplazar) {
+
+            window.history.replaceState({}, "", destino);
+
+        } else {
+
+            window.history.pushState({}, "", destino);
+        }
+
+        setUbicacion(destino);
+        window.scrollTo(0, 0);
+    }
 
     function signedIn(u) {
 
         setUser(u);
 
-        const destino = inicioRol(u.rol);
+        let destino = inicioRol(u.rol);
 
-        window.history.replaceState({}, "", destino);
+        if (
+            rutasProtegidas.includes(path) &&
+            permitido(path, u.rol)
+        ) {
 
-        setPath(destino);
-        window.scrollTo(0, 0);
+            destino = ubicacion;
+        }
+
+        irA(destino, true);
     }
 
-    // Controlar la navegación entre páginas
+    function perfilActualizado() {
+
+        setUser(usuario());
+    }
 
     useEffect(() => {
 
         function pop() {
 
-            setPath(window.location.pathname);
+            setUbicacion(
+                window.location.pathname +
+                window.location.search
+            );
         }
 
         function navigate(e) {
@@ -97,8 +128,11 @@ export default function App() {
                 e.metaKey ||
                 e.shiftKey ||
                 e.altKey ||
-                link.target === "_blank"
+                e.button !== 0 ||
+                link.target === "_blank" ||
+                link.hasAttribute("download")
             ) {
+
                 return;
             }
 
@@ -107,34 +141,35 @@ export default function App() {
                 window.location.href
             );
 
-            if (
-                url.origin !== window.location.origin ||
-                !(
-                    Object.prototype.hasOwnProperty.call(
-                        routes,
-                        url.pathname
-                    ) ||
-                    url.pathname === "/login"
-                )
-            ) {
+            if (url.origin !== window.location.origin) {
+
+                return;
+            }
+
+            const conocida =
+                Object.prototype.hasOwnProperty.call(
+                    routes,
+                    url.pathname
+                ) ||
+                rutasProtegidas.includes(url.pathname) ||
+                url.pathname === "/login";
+
+            if (!conocida || url.hash) {
+
                 return;
             }
 
             e.preventDefault();
 
+            const destino = url.pathname + url.search;
+
             if (
-                url.pathname + url.search !==
-                window.location.pathname + window.location.search
+                destino !==
+                window.location.pathname +
+                window.location.search
             ) {
 
-                window.history.pushState(
-                    {},
-                    "",
-                    url.pathname + url.search
-                );
-
-                setPath(url.pathname);
-                window.scrollTo(0, 0);
+                irA(destino);
             }
         }
 
@@ -149,8 +184,6 @@ export default function App() {
 
     }, []);
 
-    // Verificar la sesión antes de mostrar las páginas
-
     if (!ready) {
 
         return (
@@ -160,14 +193,16 @@ export default function App() {
         );
     }
 
-    // Identificar rutas protegidas
+    const protegida = rutasProtegidas.includes(path);
 
-    const esAdmin = rutasAdmin.includes(path);
+    const menuAdmin =
+        esPersonal(user?.rol) && protegida;
 
-    // Mostrar login si el usuario intenta acceder
-    // a una página protegida sin iniciar sesión
+    const Menu = menuAdmin
+        ? NavbarAdmin
+        : Navbar;
 
-    if (path === "/login" || (esAdmin && !user)) {
+    if (path === "/login" || (protegida && !user)) {
 
         return (
             <>
@@ -177,13 +212,40 @@ export default function App() {
         );
     }
 
-    // Comprobar si la página existe
-
-    if (!Object.prototype.hasOwnProperty.call(routes, path)) {
+    if (!permitido(path, user?.rol) && protegida) {
 
         return (
             <>
-                <Navbar user={user} />
+                <Menu user={user} />
+
+                <main className="container py-5">
+
+                    <div className="alert alert-warning" role="alert">
+                        No tienes permisos para acceder.
+                    </div>
+
+                    <a
+                        className="btn btn-primary"
+                        href={user ? inicioRol(user.rol) : "/"}
+                    >
+                        Volver
+                    </a>
+
+                </main>
+            </>
+        );
+    }
+
+    if (
+        !Object.prototype.hasOwnProperty.call(
+            routes,
+            path
+        )
+    ) {
+
+        return (
+            <>
+                <Menu user={user} />
 
                 <main className="container py-5">
 
@@ -198,44 +260,17 @@ export default function App() {
         );
     }
 
-    // Verificar permisos del trabajador
-
-    if (!permitido(path, user?.rol)) {
-
-        return (
-            <>
-                {user
-                    ? <NavbarAdmin user={user} />
-                    : <Navbar user={user} />
-                }
-
-                <main className="container py-5">
-
-                    <p className="alert alert-warning">
-                        No tienes permisos para acceder.
-                    </p>
-
-                    <a href={user ? inicioRol(user.rol) : "/"}>
-                        Volver
-                    </a>
-
-                </main>
-            </>
-        );
-    }
-
-    // Seleccionar la página correspondiente
-
     const Page = routes[path];
 
     return (
         <>
-            {esAdmin
-                ? <NavbarAdmin user={user} />
-                : <Navbar user={user} />
-            }
+            <Menu user={user} />
 
-            <Page key={path + window.location.search} />
+            <Page
+                key={ubicacion}
+                user={user}
+                onPerfilActualizado={perfilActualizado}
+            />
         </>
     );
 }
