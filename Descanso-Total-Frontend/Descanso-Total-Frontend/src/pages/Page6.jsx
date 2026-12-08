@@ -1,511 +1,564 @@
-
 import React, { useEffect, useState } from "react";
-import { api } from "../services/api";
+import { api, detalle } from "../services/api";
 
-const SERVICIOS = [
-  { nombre: "Desayuno", precio: 12000 },
-  { nombre: "Spa", precio: 25000 },
-  { nombre: "Cena", precio: 20000 },
-  { nombre: "Estacionamiento", precio: 10000 }
-];
+const moneda = valor =>
+    "$" + Number(valor ?? 0).toLocaleString("es-CL");
 
-const moneda = (valor) => "$" + valor.toLocaleString("es-CL");
+export default function Page6({ user }) {
 
-export default function Page6() {
+    const params = new URLSearchParams(window.location.search);
 
-  const [codigo, setCodigo] = useState("");
-  const [clave, setClave] = useState("");
-  const [claveVerificada, setClaveVerificada] = useState("");
-  const [reserva, setReserva] = useState(null);
-  const [cantidades, setCantidades] = useState({});
-  const [mensajeBusqueda, setMensajeBusqueda] = useState("");
-  const [errorBusqueda, setErrorBusqueda] = useState(false);
-  const [mensajeServicios, setMensajeServicios] = useState("");
-  const [errorServicios, setErrorServicios] = useState(false);
-  const [cargando, setCargando] = useState(false);
+    const [codigo, setCodigo] = useState(
+        params.get("codigo") || ""
+    );
 
-  // Cargar los estilos originales de la EV2
+    const [reserva, setReserva] = useState(null);
+    const [catalogo, setCatalogo] = useState([]);
+    const [cantidades, setCantidades] = useState({});
 
-  useEffect(() => {
+    const [error, setError] = useState("");
+    const [mensaje, setMensaje] = useState("");
+    const [cargando, setCargando] = useState(false);
 
-    const link = document.createElement("link");
+    function cargarCantidades(datos) {
 
-    link.rel = "stylesheet";
-    link.href = "/styles/RF04-Servicios adicionales-estilos.css";
+        const guardadas = {};
 
-    link.setAttribute("data-page-style", "");
+        (datos.servicios || []).forEach(servicio => {
 
-    document.head.appendChild(link);
-
-    return () => link.remove();
-
-  }, []);
-
-  // Calcular el total estimado de los servicios
-
-  const totalServicios = SERVICIOS.reduce((total, servicio) => {
-
-    const cantidad = Number(cantidades[servicio.nombre] || 0);
-
-    return total + cantidad * servicio.precio;
-
-  }, 0);
-
-  // Limpiar los datos cuando cambia el código o la clave
-
-  function limpiarConsulta() {
-
-    setReserva(null);
-    setClaveVerificada("");
-    setCantidades({});
-    setMensajeBusqueda("");
-    setMensajeServicios("");
-    setErrorBusqueda(false);
-    setErrorServicios(false);
-  }
-
-  // Buscar una reserva mediante código y clave privada
-
-  async function buscarReserva(event) {
-
-    event.preventDefault();
-
-    limpiarConsulta();
-
-    const codigoBuscado = codigo.trim().toUpperCase();
-    const claveBuscada = clave.trim();
-
-    if (!codigoBuscado || !claveBuscada) {
-
-      setMensajeBusqueda(
-        "Debes ingresar el código y la clave privada."
-      );
-
-      setErrorBusqueda(true);
-      return;
-    }
-
-    setCargando(true);
-
-    try {
-
-      const encontrada = await api(
-        "/reservas/consulta",
-        "POST",
-        {
-          codigo: codigoBuscado,
-          clave: claveBuscada
-        }
-      );
-
-      if (
-        encontrada.estado !== "Confirmada" &&
-        encontrada.estado !== "Check-in"
-      ) {
-
-        setMensajeBusqueda(
-          "Solo puedes agregar servicios a una reserva confirmada o con check-in."
-        );
-
-        setErrorBusqueda(true);
-        return;
-      }
-
-      const cantidadesGuardadas = {};
-
-      if (encontrada.servicios) {
-
-        encontrada.servicios.forEach((servicio) => {
-
-          cantidadesGuardadas[servicio.nombre] =
-            servicio.cantidad;
-
+            guardadas[servicio.nombre] = servicio.cantidad;
         });
-      }
 
-      setReserva(encontrada);
-      setClaveVerificada(claveBuscada);
-      setCantidades(cantidadesGuardadas);
-
-      setMensajeBusqueda(
-        "Reserva encontrada correctamente."
-      );
-
-      setErrorBusqueda(false);
-
-    } catch (e) {
-
-      setMensajeBusqueda(
-        e.message || "Código o clave incorrectos."
-      );
-
-      setErrorBusqueda(true);
-
-    } finally {
-
-      setCargando(false);
-
-    }
-  }
-
-  // Cambiar la cantidad de un servicio
-
-  function cambiarCantidad(nombre, cantidad) {
-
-    setCantidades((anteriores) => ({
-      ...anteriores,
-      [nombre]: Number(cantidad)
-    }));
-
-    setMensajeServicios("");
-  }
-
-  // Guardar los servicios adicionales en el backend
-
-  async function agregarServicios() {
-
-    if (!reserva || !claveVerificada) {
-      return;
+        setCantidades(guardadas);
     }
 
-    setMensajeServicios("");
-    setErrorServicios(false);
+    async function buscar(valor) {
 
-    const items = SERVICIOS
-      .filter(s => Number(cantidades[s.nombre]) > 0)
-      .map(s => ({
-        nombre: s.nombre,
-        cantidad: Number(cantidades[s.nombre])
-      }));
+        setReserva(null);
+        setCantidades({});
+        setError("");
+        setMensaje("");
 
-    if (items.length === 0) {
+        if (!valor.trim()) {
 
-      setMensajeServicios(
-        "Selecciona al menos un servicio."
-      );
+            setError("Ingresa el código de reserva.");
 
-      setErrorServicios(true);
-      return;
-    }
-
-    setCargando(true);
-
-    try {
-
-      const actualizada = await api(
-        "/reservas/servicios",
-        "POST",
-        {
-          codigo: reserva.codigo,
-          clave: claveVerificada,
-          servicios: items
+            return;
         }
-      );
 
-      setReserva(actualizada);
+        setCargando(true);
 
-      setMensajeServicios(
-        "Servicios guardados. Total: " +
-        moneda(actualizada.totalServicios)
-      );
+        try {
 
-      setErrorServicios(false);
+            const [encontrada, servicios] = await Promise.all([
 
-    } catch (e) {
+                detalle(valor),
 
-      setMensajeServicios(
-        e.message || "No se pudieron guardar los servicios."
-      );
+                api("/servicios")
+            ]);
 
-      setErrorServicios(true);
+            if (
+                !["Confirmada", "Check-in"].includes(
+                    encontrada.estado
+                )
+            ) {
 
-    } finally {
+                setError(
+                    "Solo puedes contratar servicios para reservas confirmadas o con check-in."
+                );
 
-      setCargando(false);
+                return;
+            }
 
+            setCatalogo(servicios);
+            setReserva(encontrada);
+            cargarCantidades(encontrada);
+
+        } catch (e) {
+
+            setError(e.message);
+
+        } finally {
+
+            setCargando(false);
+        }
     }
-  }
 
-  return (
+    useEffect(() => {
 
-    <>
+        const link = document.createElement("link");
 
-      <main className="container my-5">
+        link.rel = "stylesheet";
+        link.href = "/styles/RF04-Servicios adicionales-estilos.css";
 
-        <h1>Servicios adicionales</h1>
+        document.head.appendChild(link);
 
-        <p>
-          Ingresa el código y la clave privada de tu reserva
-          para agregar servicios adicionales a tu estadía.
-        </p>
+        if (codigo) {
 
-        <section className="mt-4">
+            buscar(codigo);
+        }
 
-          <form onSubmit={buscarReserva}>
+        return () => link.remove();
 
-            <div className="row g-3 align-items-end">
+    }, []);
 
-              <div className="col-md-5">
+    const anteriores = reserva?.servicios || [];
 
-                <label
-                  htmlFor="codigoReserva"
-                  className="form-label"
-                >
-                  Código de reserva
-                </label>
+    const servicios = [
 
-                <input
-                  type="text"
-                  id="codigoReserva"
-                  className="form-control"
-                  placeholder="Ej: DT-123456"
-                  value={codigo}
-                  onChange={(e) => {
-                    setCodigo(e.target.value);
-                    limpiarConsulta();
-                  }}
-                  disabled={cargando}
-                  required
-                />
+        ...catalogo.map(servicio => {
 
-              </div>
+            const anterior = anteriores.find(
+                item => item.nombre === servicio.nombre
+            );
 
-              <div className="col-md-4">
+            return {
 
-                <label
-                  htmlFor="claveReserva"
-                  className="form-label"
-                >
-                  Clave privada
-                </label>
+                ...servicio,
 
-                <input
-                  type="password"
-                  id="claveReserva"
-                  className="form-control"
-                  placeholder="Ingresa tu clave privada"
-                  value={clave}
-                  onChange={(e) => {
-                    setClave(e.target.value);
-                    limpiarConsulta();
-                  }}
-                  disabled={cargando}
-                  required
-                />
+                precio: anterior
+                    ? anterior.precio
+                    : servicio.precio,
 
-              </div>
+                retirado: false
+            };
+        }),
 
-              <div className="col-md-3">
+        ...anteriores
+            .filter(anterior =>
+                !catalogo.some(
+                    servicio => servicio.nombre === anterior.nombre
+                )
+            )
+            .map(anterior => ({
 
-                <button
-                  type="submit"
-                  className="btn btn-primary w-100"
-                  disabled={cargando}
-                >
+                ...anterior,
 
-                  <i className="bi bi-search"></i>{" "}
+                retirado: true
+            }))
+    ];
 
-                  {cargando ? "Procesando..." : "Buscar reserva"}
+    function cambiarCantidad(nombre, cantidad) {
 
-                </button>
+        setCantidades(anterior => ({
 
-              </div>
+            ...anterior,
 
-            </div>
+            [nombre]: cantidad
+        }));
 
-          </form>
+        setError("");
+        setMensaje("");
+    }
 
-          {mensajeBusqueda && (
+    const totalServicios = servicios.reduce(
+        (total, servicio) =>
 
-            <p
-              className={
-                "mt-3 " +
-                (errorBusqueda ? "text-danger" : "text-success")
-              }
-            >
-              {mensajeBusqueda}
-            </p>
+            total +
+            Number(cantidades[servicio.nombre] || 0) *
+            servicio.precio,
 
-          )}
+        0
+    );
 
-        </section>
+    async function consultar(e) {
 
-        {reserva && (
+        e.preventDefault();
 
-          <section className="mt-5">
+        await buscar(codigo);
+    }
 
-            <div className="card shadow-sm">
+    async function guardar(e) {
 
-              <div className="card-body">
+        e.preventDefault();
 
-                <h2>Reserva {reserva.codigo}</h2>
+        if (!reserva || cargando) {
+
+            return;
+        }
+
+        setError("");
+        setMensaje("");
+
+        const cantidadesInvalidas = servicios.some(servicio => {
+
+            const cantidad = Number(
+                cantidades[servicio.nombre] || 0
+            );
+
+            return !Number.isInteger(cantidad) ||
+                cantidad < 0 ||
+                cantidad > 1000 ||
+                (
+                    servicio.retirado &&
+                    cantidad > servicio.cantidad
+                );
+        });
+
+        if (cantidadesInvalidas) {
+
+            setError("Ingresa cantidades válidas.");
+
+            return;
+        }
+
+        const items = servicios
+
+            .filter(servicio =>
+                Number(cantidades[servicio.nombre]) > 0
+            )
+
+            .map(servicio => ({
+
+                nombre: servicio.nombre,
+
+                cantidad: Number(
+                    cantidades[servicio.nombre]
+                )
+            }));
+
+        setCargando(true);
+
+        try {
+
+            const actualizada = await api(
+
+                "/reservas/" +
+                encodeURIComponent(reserva.codigo) +
+                "/servicios",
+
+                "PUT",
+
+                items
+            );
+
+            setReserva(actualizada);
+            cargarCantidades(actualizada);
+
+            setMensaje(
+                "Servicios actualizados correctamente."
+            );
+
+        } catch (e) {
+
+            setError(e.message);
+
+        } finally {
+
+            setCargando(false);
+        }
+    }
+
+    return (
+
+        <>
+
+            <main className="container my-5">
+
+                <h1>Servicios adicionales</h1>
 
                 <p>
-                  <strong>Huésped:</strong>{" "}
-                  {reserva.nombre} {reserva.apellido}
+                    Personaliza tu estadía contratando
+                    los servicios del hotel.
                 </p>
 
-                <p>
-                  <strong>Habitación:</strong>{" "}
-                  {reserva.habitacion}
-                </p>
+                <form
+                    onSubmit={consultar}
+                    className="row g-3 align-items-end"
+                >
 
-                <p>
-                  <strong>Estado:</strong>{" "}
-                  {reserva.estado}
-                </p>
+                    <div className="col-md-8">
 
-                <h3 className="mt-4">
-                  Selecciona tus servicios
-                </h3>
-
-                <div className="table-responsive mt-3">
-
-                  <table className="table table-bordered table-striped align-middle">
-
-                    <thead>
-
-                      <tr>
-                        <th>Servicio</th>
-                        <th>Cantidad</th>
-                        <th>Subtotal</th>
-                      </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                      {SERVICIOS.map((servicio) => {
-
-                        const cantidad = Number(
-                          cantidades[servicio.nombre] || 0
-                        );
-
-                        return (
-
-                          <tr key={servicio.nombre}>
-
-                            <td>{servicio.nombre}</td>
-
-                            <td>
-
-                              <select
-                                className="form-select qty-select"
-                                value={cantidad}
-                                disabled={cargando}
-                                onChange={(e) =>
-                                  cambiarCantidad(
-                                    servicio.nombre,
-                                    e.target.value
-                                  )
-                                }
-                              >
-
-                                {[0, 1, 2, 3, 4].map((numero) => (
-
-                                  <option
-                                    key={numero}
-                                    value={numero}
-                                  >
-                                    {numero}
-                                  </option>
-
-                                ))}
-
-                              </select>
-
-                            </td>
-
-                            <td className="subtotal">
-
-                              {moneda(
-                                cantidad * servicio.precio
-                              )}
-
-                            </td>
-
-                          </tr>
-
-                        );
-
-                      })}
-
-                    </tbody>
-
-                    <tfoot>
-
-                      <tr>
-
-                        <td
-                          colSpan="2"
-                          className="text-end fw-bold"
+                        <label
+                            htmlFor="codigoReserva"
+                            className="form-label"
                         >
-                          Total servicios:
-                        </td>
+                            Código de reserva
+                        </label>
 
-                        <td className="fw-bold">
-                          {moneda(totalServicios)}
-                        </td>
+                        <input
+                            id="codigoReserva"
+                            className="form-control"
+                            value={codigo}
+                            onChange={e => {
 
-                      </tr>
+                                setCodigo(e.target.value);
+                                setReserva(null);
+                                setCantidades({});
+                                setError("");
+                                setMensaje("");
+                            }}
+                            disabled={cargando}
+                            required
+                        />
 
-                    </tfoot>
+                    </div>
 
-                  </table>
+                    <div className="col-md-4">
 
-                </div>
+                        <button
+                            type="submit"
+                            className="btn btn-primary w-100"
+                            disabled={cargando}
+                        >
+                            Buscar reserva
+                        </button>
 
-                <div className="text-end">
+                    </div>
 
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={agregarServicios}
-                    disabled={cargando}
-                  >
+                </form>
 
-                    {cargando
-                      ? "Guardando..."
-                      : "Agregar servicios"}
+                {error && (
 
-                  </button>
-
-                </div>
-
-                {mensajeServicios && (
-
-                  <p
-                    className={
-                      "mt-3 " +
-                      (errorServicios
-                        ? "text-danger"
-                        : "text-success")
-                    }
-                  >
-                    {mensajeServicios}
-                  </p>
-
+                    <div
+                        className="alert alert-danger mt-3"
+                        role="alert"
+                    >
+                        {error}
+                    </div>
                 )}
 
-              </div>
+                {mensaje && (
 
-            </div>
+                    <div
+                        className="alert alert-success mt-3"
+                        role="status"
+                    >
+                        {mensaje}
+                    </div>
+                )}
 
-          </section>
+                {reserva && (
 
-        )}
+                    <section className="card shadow-sm mt-4">
 
-      </main>
+                        <div className="card-body">
 
-      <footer className="text-center">
+                            <h3>Reserva {reserva.codigo}</h3>
 
-        <p>
-          © 2026 Hotel Descanso Total · Viña del Mar, Chile
-        </p>
+                            <p>
+                                <strong>Huésped: </strong>
+                                {reserva.nombre} {reserva.apellido}
+                            </p>
 
-      </footer>
+                            <p>
+                                <strong>Habitación: </strong>
+                                {reserva.habitacion}
+                            </p>
 
-    </>
+                            <p>
+                                <strong>Estado: </strong>
+                                {reserva.estado}
+                            </p>
 
-  );
+                            <hr />
+
+                            <h4>Selecciona tus servicios</h4>
+
+                            <form onSubmit={guardar}>
+
+                                <div className="table-responsive">
+
+                                    <table className="table table-bordered align-middle">
+
+                                        <thead>
+
+                                            <tr>
+
+                                                <th>Servicio</th>
+                                                <th>Precio unitario</th>
+                                                <th>Cantidad</th>
+                                                <th>Subtotal</th>
+
+                                            </tr>
+
+                                        </thead>
+
+                                        <tbody>
+
+                                            {servicios.map(servicio => (
+
+                                                <tr key={servicio.nombre}>
+
+                                                    <td>
+
+                                                        {servicio.nombre}
+
+                                                        {servicio.retirado && (
+
+                                                            <small className="d-block text-muted">
+                                                                Fuera del catálogo actual
+                                                            </small>
+
+                                                        )}
+
+                                                    </td>
+
+                                                    <td>
+                                                        {moneda(servicio.precio)}
+                                                    </td>
+
+                                                    <td>
+
+                                                        <input
+                                                            type="number"
+                                                            className="form-control"
+                                                            aria-label={
+                                                                "Cantidad de " +
+                                                                servicio.nombre
+                                                            }
+                                                            min="0"
+                                                            max={
+                                                                servicio.retirado
+                                                                    ? servicio.cantidad
+                                                                    : 1000
+                                                            }
+                                                            step="1"
+                                                            value={
+                                                                cantidades[servicio.nombre] ?? 0
+                                                            }
+                                                            onChange={e =>
+                                                                cambiarCantidad(
+                                                                    servicio.nombre,
+                                                                    e.target.value
+                                                                )
+                                                            }
+                                                            disabled={cargando}
+                                                            style={{ maxWidth: 110 }}
+                                                        />
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        {moneda(
+                                                            Number(
+                                                                cantidades[servicio.nombre] || 0
+                                                            ) * servicio.precio
+                                                        )}
+
+                                                    </td>
+
+                                                </tr>
+
+                                            ))}
+
+                                        </tbody>
+
+                                        <tfoot>
+
+                                            <tr>
+
+                                                <th
+                                                    colSpan="3"
+                                                    className="text-end"
+                                                >
+                                                    Total estimado
+                                                </th>
+
+                                                <th>
+                                                    {moneda(totalServicios)}
+                                                </th>
+
+                                            </tr>
+
+                                        </tfoot>
+
+                                    </table>
+
+                                </div>
+
+                                {servicios.length === 0 && (
+
+                                    <p className="text-muted">
+                                        No existen servicios disponibles.
+                                    </p>
+                                )}
+
+                                <div className="alert alert-info">
+
+                                    Puedes modificar las cantidades
+                                    de los servicios contratados.
+
+                                    El backend comprobará que el
+                                    nuevo total sea válido y no
+                                    resulte inferior al monto pagado.
+
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary"
+                                    disabled={
+                                        cargando ||
+                                        servicios.length === 0
+                                    }
+                                >
+                                    {cargando
+                                        ? "Guardando..."
+                                        : "Guardar servicios"}
+                                </button>
+
+                            </form>
+
+                            <hr />
+
+                            <p>
+
+                                Total servicios registrados:
+                                {" "}
+
+                                <strong>
+                                    {moneda(reserva.totalServicios)}
+                                </strong>
+
+                            </p>
+
+                            <h4>
+
+                                Total reserva:
+                                {" "}
+
+                                {moneda(reserva.total)}
+
+                            </h4>
+
+                            <a
+                                href={
+                                    "/rf03-estado-de-reserva?codigo=" +
+                                    encodeURIComponent(reserva.codigo)
+                                }
+                                className="btn btn-success mt-3"
+                            >
+                                Ver detalle y pagar
+                            </a>
+
+                        </div>
+
+                    </section>
+                )}
+
+                <a
+                    href={
+                        user?.rol === "CLIENTE"
+                            ? "/mis-reservas"
+                            : "/rf06-gestionar-reservas"
+                    }
+                    className="btn btn-outline-secondary mt-4"
+                >
+                    Volver a reservas
+                </a>
+
+            </main>
+
+            <footer className="text-center py-4 border-top">
+
+                <p className="mb-0">
+                    © 2026 Hotel Descanso Total · Viña del Mar, Chile
+                </p>
+
+            </footer>
+
+        </>
+    );
 }

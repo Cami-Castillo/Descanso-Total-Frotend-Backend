@@ -2,6 +2,12 @@
 import React, { useEffect, useState } from "react";
 import {disponibilidad} from "../services/api";
 
+const hoy = () => {
+    const d = new Date();
+
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 export default function Page3() {
   const [entrada, setEntrada] = useState("");
   const [salida, setSalida] = useState("");
@@ -31,6 +37,12 @@ export default function Page3() {
         "Debes ingresar ambas fechas y la cantidad de personas."
       );
       return;
+    }
+    if (entrada < hoy()) {
+
+        setMensaje("La fecha de entrada no puede ser anterior a hoy.");
+
+        return;
     }
 
     if (salida <= entrada) {
@@ -82,6 +94,8 @@ export default function Page3() {
                 className="form-control"
                 value={entrada}
                 onChange={(e) => setEntrada(e.target.value)}
+                min={hoy()}
+                required
               />
             </div>
 
@@ -97,6 +111,8 @@ export default function Page3() {
                 className="form-control"
                 value={salida}
                 onChange={(e) => setSalida(e.target.value)}
+                min={entrada || hoy()}
+                required
               />
             </div>
           </div>

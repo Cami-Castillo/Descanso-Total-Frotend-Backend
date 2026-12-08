@@ -1,207 +1,283 @@
-
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import EstadoReserva from "../components/EstadoReserva";
-import { api } from "../services/api";
+import { api, detalle } from "../services/api";
 
-export default function Page7() {
+export default function Page7({ user }) {
 
-  const [codigo, setCodigo] = useState("");
-  const [clave, setClave] = useState("");
-  const [claveVerificada, setClaveVerificada] = useState("");
-  const [reserva, setReserva] = useState(null);
-  const [error, setError] = useState("");
-  const [cargando, setCargando] = useState(false);
+    const params = new URLSearchParams(window.location.search);
 
-  // Limpiar los datos de la consulta
+    const [codigo, setCodigo] = useState(
+        params.get("codigo") || ""
+    );
 
-  function limpiarConsulta() {
-    setReserva(null);
-    setClaveVerificada("");
-    setError("");
-  }
+    const [reserva, setReserva] = useState(null);
+    const [error, setError] = useState("");
+    const [mensaje, setMensaje] = useState("");
+    const [cargando, setCargando] = useState(false);
+    const [confirmacion, setConfirmacion] = useState(false);
 
-  // Buscar reserva
+    async function buscar(valor) {
 
-  async function consultar(e) {
+        setReserva(null);
+        setError("");
+        setMensaje("");
+        setConfirmacion(false);
 
-    e.preventDefault();
+        if (!valor.trim()) {
 
-    limpiarConsulta();
+            setError("Ingresa el código de reserva.");
 
-    if (!codigo.trim() || !clave.trim()) {
-      setError("Ingresa el código y la clave privada.");
-      return;
-    }
-
-    setCargando(true);
-
-    try {
-
-      const encontrada = await api(
-        "/reservas/consulta",
-        "POST",
-        {
-          codigo: codigo.trim().toUpperCase(),
-          clave: clave.trim()
+            return;
         }
-      );
 
-      setReserva(encontrada);
-      setClaveVerificada(clave.trim());
+        setCargando(true);
 
-    } catch (e) {
+        try {
 
-      setError(e.message || "Código o clave incorrectos.");
+            const encontrada = await detalle(valor);
 
-    } finally {
+            setReserva(encontrada);
 
-      setCargando(false);
-    }
-  }
+        } catch (e) {
 
-  // Cancelar la reserva
+            setError(e.message);
 
-  async function cancelar() {
+        } finally {
 
-    if (!reserva || !claveVerificada) {
-      return;
-    }
-
-    setError("");
-    setCargando(true);
-
-    try {
-
-      const cancelada = await api(
-        "/reservas/cancelar",
-        "POST",
-        {
-          codigo: reserva.codigo,
-          clave: claveVerificada
+            setCargando(false);
         }
-      );
-
-      setReserva(cancelada);
-
-    } catch (e) {
-
-      setError(e.message);
-
-    } finally {
-
-      setCargando(false);
     }
-  }
 
-  return (
+    useEffect(() => {
 
-    <main className="container py-4">
+        if (codigo) {
 
-      <h1>Cancelar reserva</h1>
+            buscar(codigo);
+        }
 
-      <p>
-        Ingresa el código y la clave privada de tu reserva.
-      </p>
+    }, []);
 
-      <form onSubmit={consultar} className="row g-2">
+    async function consultar(e) {
 
-        <div className="col-md-5">
+        e.preventDefault();
 
-          <label
-            htmlFor="buscarCancelar"
-            className="form-label"
-          >
-            Código de reserva
-          </label>
+        await buscar(codigo);
+    }
 
-          <input
-            id="buscarCancelar"
-            value={codigo}
-            className="form-control"
-            onChange={(e) => {
-              setCodigo(e.target.value);
-              limpiarConsulta();
-            }}
-            placeholder="DT-123456"
-            disabled={cargando}
-            required
-          />
+    async function cancelar() {
 
-        </div>
+        if (!reserva || !confirmacion || cargando) {
 
-        <div className="col-md-4">
+            return;
+        }
 
-          <label
-            htmlFor="claveCancelar"
-            className="form-label"
-          >
-            Clave privada
-          </label>
+        setError("");
+        setMensaje("");
+        setCargando(true);
 
-          <input
-            id="claveCancelar"
-            type="password"
-            value={clave}
-            className="form-control"
-            onChange={(e) => {
-              setClave(e.target.value);
-              limpiarConsulta();
-            }}
-            placeholder="Ingresa tu clave privada"
-            disabled={cargando}
-            required
-          />
+        try {
 
-        </div>
+            const cancelada = await api(
+                "/reservas/" +
+                encodeURIComponent(reserva.codigo),
+                "DELETE"
+            );
 
-        <div className="col-md-3 d-flex align-items-end">
+            setReserva(cancelada);
+            setConfirmacion(false);
 
-          <button
-            type="submit"
-            className="btn btn-primary w-100"
-            disabled={cargando}
-          >
-            Buscar reserva
-          </button>
+            setMensaje(
+                "La reserva fue cancelada correctamente."
+            );
 
-        </div>
+        } catch (e) {
 
-      </form>
+            setError(e.message);
 
-      {error && (
+        } finally {
 
-        <div role="alert" className="alert alert-danger mt-3">
-          {error}
-        </div>
+            setCargando(false);
+        }
+    }
 
-      )}
+    return (
 
-      <EstadoReserva reserva={reserva} />
+        <main className="container py-4">
 
-      {reserva &&
-        ["Solicitada", "Confirmada"].includes(reserva.estado) && (
+            <h1>Cancelar reserva</h1>
 
-          <button
-            type="button"
-            className="btn btn-danger mt-3"
-            onClick={cancelar}
-            disabled={cargando}
-          >
-            {cargando
-              ? "Procesando..."
-              : "Confirmar cancelación"}
-          </button>
+            <p>
+                Consulta tu reserva antes de solicitar
+                su cancelación.
+            </p>
 
-        )}
+            <form
+                onSubmit={consultar}
+                className="row g-3 align-items-end"
+            >
 
-      {reserva?.estado === "Cancelada" && (
+                <div className="col-md-8">
 
-        <p className="alert alert-success mt-3">
-          La reserva está cancelada.
-        </p>
+                    <label
+                        htmlFor="buscarCancelar"
+                        className="form-label"
+                    >
+                        Código de reserva
+                    </label>
 
-      )}
+                    <input
+                        id="buscarCancelar"
+                        className="form-control"
+                        value={codigo}
+                        onChange={e => {
 
-    </main>
-  );
+                            setCodigo(e.target.value);
+                            setReserva(null);
+                            setError("");
+                            setMensaje("");
+                            setConfirmacion(false);
+                        }}
+                        disabled={cargando}
+                        required
+                    />
+
+                </div>
+
+                <div className="col-md-4">
+
+                    <button
+                        type="submit"
+                        className="btn btn-primary w-100"
+                        disabled={cargando}
+                    >
+                        Buscar reserva
+                    </button>
+
+                </div>
+
+            </form>
+
+            {error && (
+
+                <div
+                    className="alert alert-danger mt-3"
+                    role="alert"
+                >
+                    {error}
+                </div>
+            )}
+
+            {mensaje && (
+
+                <div
+                    className="alert alert-success mt-3"
+                    role="status"
+                >
+                    {mensaje}
+                </div>
+            )}
+
+            <EstadoReserva reserva={reserva} />
+
+            {reserva &&
+                ["Solicitada", "Confirmada"].includes(
+                    reserva.estado
+                ) && (
+
+                    <section className="card shadow-sm mt-4">
+
+                        <div className="card-body">
+
+                            <h4>Confirmar cancelación</h4>
+
+                            <div className="alert alert-warning">
+
+                                Esta operación cancelará tu reserva.
+                                Si existen pagos, el sistema
+                                gestionará la devolución
+                                correspondiente.
+
+                            </div>
+
+                            <div className="form-check mb-3">
+
+                                <input
+                                    id="confirmarCancelacion"
+                                    type="checkbox"
+                                    className="form-check-input"
+                                    checked={confirmacion}
+                                    onChange={e =>
+                                        setConfirmacion(
+                                            e.target.checked
+                                        )
+                                    }
+                                />
+
+                                <label
+                                    htmlFor="confirmarCancelacion"
+                                    className="form-check-label"
+                                >
+                                    Confirmo que deseo cancelar
+                                    esta reserva.
+                                </label>
+
+                            </div>
+
+                            <button
+                                type="button"
+                                className="btn btn-danger"
+                                onClick={cancelar}
+                                disabled={
+                                    cargando || !confirmacion
+                                }
+                            >
+                                {cargando
+                                    ? "Procesando..."
+                                    : "Confirmar cancelación"}
+                            </button>
+
+                        </div>
+
+                    </section>
+                )}
+
+            {reserva?.estado === "Cancelada" && (
+
+                <div className="alert alert-info mt-3">
+
+                    Esta reserva se encuentra cancelada.
+
+                </div>
+            )}
+
+            <div className="d-flex flex-wrap gap-2 mt-4">
+
+                {reserva && (
+
+                    <a
+                        href={
+                            "/rf03-estado-de-reserva?codigo=" +
+                            encodeURIComponent(reserva.codigo)
+                        }
+                        className="btn btn-outline-primary"
+                    >
+                        Ver detalle de reserva
+                    </a>
+                )}
+
+                <a
+                    href={
+                        user?.rol === "CLIENTE"
+                            ? "/mis-reservas"
+                            : "/rf06-gestionar-reservas"
+                    }
+                    className="btn btn-outline-secondary"
+                >
+                    Volver a reservas
+                </a>
+
+            </div>
+
+        </main>
+    );
 }

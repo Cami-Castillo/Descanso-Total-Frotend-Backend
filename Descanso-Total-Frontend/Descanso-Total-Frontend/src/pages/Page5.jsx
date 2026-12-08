@@ -1,379 +1,728 @@
-
 import React, { useState, useEffect } from "react";
 import EstadoReserva from "../components/EstadoReserva";
-import { api } from "../services/api";
+import { api, detalle } from "../services/api";
 
-export default function Page5() {
+const moneda = valor =>
+    "$" + Number(valor ?? 0).toLocaleString("es-CL");
 
-  const [codigo, setCodigo] = useState("");
-  const [clave, setClave] = useState("");
-  const [claveVerificada, setClaveVerificada] = useState("");
-  const [reserva, setReserva] = useState(null);
-  const [error, setError] = useState("");
-  const [mensaje, setMensaje] = useState("");
-  const [editar, setEditar] = useState(false);
-  const [form, setForm] = useState({});
-  const [catalogo, setCatalogo] = useState([]);
-  const [cargando, setCargando] = useState(false);
+const hoy = () => {
 
-  // Obtener el catálogo de habitaciones
+    const d = new Date();
 
-  useEffect(() => {
-    api("/habitaciones/catalogo")
-      .then(setCatalogo)
-      .catch(e => setError(e.message));
-  }, []);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
-  // Consultar una reserva mediante código y clave privada
+export default function Page5({ user }) {
 
-  async function consultar(e) {
+    const params = new URLSearchParams(window.location.search);
 
-    e.preventDefault();
+    const [codigo, setCodigo] = useState(
+        params.get("codigo") || ""
+    );
 
-    setReserva(null);
-    setEditar(false);
-    setError("");
-    setMensaje("");
-    setClaveVerificada("");
+    const [reserva, setReserva] = useState(null);
+    const [pagos, setPagos] = useState(null);
+    const [catalogo, setCatalogo] = useState([]);
 
-    if (!codigo.trim() || !clave.trim()) {
-      setError("Ingresa el código y la clave privada.");
-      return;
+    const [error, setError] = useState("");
+    const [mensaje, setMensaje] = useState("");
+    const [cargando, setCargando] = useState(false);
+
+    const [editar, setEditar] = useState(false);
+    const [form, setForm] = useState({});
+
+    function ruta(codigoReserva) {
+
+        return "/reservas/" +
+            encodeURIComponent(codigoReserva);
     }
 
-    const codigoConsulta = codigo.trim().toUpperCase();
-    const claveConsulta = clave.trim();
+    async function cargarReserva(valor) {
 
-    setCargando(true);
+        const encontrada = await detalle(valor);
 
-    try {
+        const estadoPago = await api(
+            ruta(encontrada.codigo) + "/pagos"
+        );
 
-      const encontrada = await api(
-        "/reservas/consulta",
-        "POST",
-        {
-          codigo: codigoConsulta,
-          clave: claveConsulta
+        setReserva(encontrada);
+        setPagos(estadoPago);
+        setForm(encontrada);
+    }
+
+    async function buscar(valor) {
+
+        setReserva(null);
+        setPagos(null);
+        setEditar(false);
+        setError("");
+        setMensaje("");
+
+        if (!valor.trim()) {
+
+            setError("Ingresa el código de reserva.");
+
+            return;
         }
-      );
 
-      setReserva(encontrada);
-      setForm(encontrada);
-      setClaveVerificada(claveConsulta);
+        setCargando(true);
 
-    } catch (e) {
+        try {
 
-      setReserva(null);
-      setError(e.message || "Código o clave incorrectos.");
+            await cargarReserva(valor);
 
-    } finally {
+        } catch (e) {
 
-      setCargando(false);
+            setError(e.message);
 
-    }
-  }
+        } finally {
 
-  // Modificar los datos de la estadía
-
-  async function guardar(e) {
-
-    e.preventDefault();
-
-    setError("");
-    setMensaje("");
-
-    if (!reserva || !claveVerificada) {
-      setError("Debes consultar primero tu reserva.");
-      return;
-    }
-
-    if (!form.entrada || !form.salida
-        || form.salida <= form.entrada) {
-
-      setError("Ingresa fechas válidas.");
-      return;
-    }
-
-    if (Number(form.huespedes) < 1
-        || !Number.isInteger(Number(form.huespedes))) {
-
-      setError("Cantidad de huéspedes inválida.");
-      return;
-    }
-
-    setCargando(true);
-
-    try {
-
-      const nueva = await api(
-        "/reservas/modificar",
-        "POST",
-        {
-          codigo: reserva.codigo,
-          clave: claveVerificada,
-          reserva: {
-            entrada: form.entrada,
-            salida: form.salida,
-            huespedes: Number(form.huespedes),
-            habitacion: form.habitacion
-          }
+            setCargando(false);
         }
-      );
-
-      setReserva(nueva);
-      setForm(nueva);
-      setEditar(false);
-      setMensaje("Reserva modificada correctamente.");
-
-    } catch (e) {
-
-      setError(e.message);
-
-    } finally {
-
-      setCargando(false);
-
     }
-  }
 
-  // Limpiar la consulta cuando cambian los datos de acceso
+    useEffect(() => {
 
-  function limpiarConsulta() {
+        api("/habitaciones/catalogo")
+            .then(setCatalogo)
+            .catch(e => setError(e.message));
 
-    setReserva(null);
-    setEditar(false);
-    setClaveVerificada("");
-    setMensaje("");
-    setError("");
-  }
+        if (codigo) {
 
-  return (
+            buscar(codigo);
+        }
 
-    <main className="container py-4">
+    }, []);
 
-      <h1>Consultar mi reserva</h1>
+    async function consultar(e) {
 
-      <p>
-        Ingresa el código y la clave privada que recibiste
-        al solicitar tu reserva.
-      </p>
+        e.preventDefault();
 
-      <form onSubmit={consultar} className="row g-3">
+        await buscar(codigo);
+    }
 
-        <div className="col-md-5">
+    async function guardar(e) {
 
-          <label className="form-label" htmlFor="codigo">
-            Código de reserva
-          </label>
+        e.preventDefault();
 
-          <input
-            className="form-control"
-            id="codigo"
-            value={codigo}
-            onChange={(e) => {
-              setCodigo(e.target.value);
-              limpiarConsulta();
-            }}
-            placeholder="DT-123456"
-            disabled={cargando}
-            required
-          />
+        if (cargando) {
+            return;
+        }
 
-        </div>
+        setError("");
+        setMensaje("");
 
-        <div className="col-md-5">
+        if (
+            !form.entrada ||
+            !form.salida ||
+            form.entrada < hoy() ||
+            form.salida <= form.entrada
+        ) {
 
-          <label className="form-label" htmlFor="clave">
-            Clave privada
-          </label>
+            setError("Ingresa fechas válidas.");
 
-          <input
-            className="form-control"
-            id="clave"
-            type="password"
-            value={clave}
-            onChange={(e) => {
-              setClave(e.target.value);
-              limpiarConsulta();
-            }}
-            placeholder="Ingresa tu clave privada"
-            disabled={cargando}
-            required
-          />
+            return;
+        }
 
-        </div>
+        if (
+            !Number.isInteger(Number(form.huespedes)) ||
+            Number(form.huespedes) < 1
+        ) {
 
-        <div className="col-md-2 d-flex align-items-end">
+            setError("Cantidad de huéspedes inválida.");
 
-          <button
-            className="btn btn-primary w-100"
-            type="submit"
-            disabled={cargando}
-          >
-            {cargando ? "Consultando..." : "Consultar"}
-          </button>
+            return;
+        }
 
-        </div>
+        if (!form.habitacion) {
 
-      </form>
+            setError("Selecciona una habitación.");
 
-      {error && (
-        <p role="alert" className="alert alert-danger mt-3">
-          {error}
-        </p>
-      )}
+            return;
+        }
 
-      {mensaje && (
-        <p role="status" className="alert alert-success mt-3">
-          {mensaje}
-        </p>
-      )}
+        setCargando(true);
 
-      <EstadoReserva reserva={reserva} />
+        try {
 
-      {reserva &&
-        ["Solicitada", "Confirmada"].includes(reserva.estado) && (
+            const actualizada = await api(
+                ruta(reserva.codigo),
+                "PUT",
+                {
+                    entrada: form.entrada,
+                    salida: form.salida,
+                    huespedes: Number(form.huespedes),
+                    habitacion: form.habitacion
+                }
+            );
 
-          <>
+            setReserva(actualizada);
+            setPagos(null);
+            setEditar(false);
 
-            <button
-              className="btn btn-outline-primary mt-3"
-              onClick={() => setEditar(!editar)}
-              disabled={cargando}
+            setMensaje(
+                "Reserva modificada correctamente."
+            );
+
+            await cargarReserva(actualizada.codigo);
+
+        } catch (e) {
+
+            setError(e.message);
+
+        } finally {
+
+            setCargando(false);
+        }
+    }
+
+    async function pagar() {
+
+        if (!reserva || !pagos || cargando) {
+
+            return;
+        }
+
+        const confirmar = window.confirm(
+            "¿Deseas realizar un pago simulado de " +
+            moneda(pagos.saldo) + "?"
+        );
+
+        if (!confirmar) {
+
+            return;
+        }
+
+        setError("");
+        setMensaje("");
+        setCargando(true);
+
+        try {
+
+            await api(
+                ruta(reserva.codigo) + "/pagos",
+                "POST"
+            );
+
+            setPagos(null);
+            setEditar(false);
+            setMensaje("Pago registrado correctamente.");
+
+            await cargarReserva(reserva.codigo);
+
+        } catch (e) {
+
+            setError(e.message);
+
+        } finally {
+
+            setCargando(false);
+        }
+    }
+
+    const puedeEditar =
+        reserva &&
+        pagos &&
+        pagos.pagado === 0 &&
+        ["Solicitada", "Confirmada"].includes(
+            reserva.estado
+        );
+
+    const puedePagar =
+        reserva &&
+        pagos &&
+        pagos.saldo > 0 &&
+        ["Solicitada", "Confirmada", "Check-in"].includes(
+            reserva.estado
+        );
+
+    const puedeCancelar =
+        reserva &&
+        ["Solicitada", "Confirmada"].includes(
+            reserva.estado
+        );
+
+    const puedeServicios =
+        reserva &&
+        ["Confirmada", "Check-in"].includes(
+            reserva.estado
+        );
+
+    function enlace(destino) {
+
+        return destino + "?codigo=" +
+            encodeURIComponent(reserva.codigo);
+    }
+
+    return (
+
+        <main className="container py-4">
+
+            <h1>Detalle de reserva</h1>
+
+            <p>
+                Consulta los datos, servicios y pagos
+                de tu reserva.
+            </p>
+
+            <form
+                onSubmit={consultar}
+                className="row g-3 align-items-end"
             >
-              {editar ? "Cerrar edición" : "Modificar reserva"}
-            </button>
 
-            {editar && (
+                <div className="col-md-8">
 
-              <form onSubmit={guardar} className="row g-3 mt-2">
-
-                <div className="col-md-6">
-
-                  <label className="form-label">
-                    Entrada
-
-                    <input
-                      className="form-control"
-                      type="date"
-                      value={form.entrada || ""}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          entrada: e.target.value
-                        })
-                      }
-                      required
-                    />
-
-                  </label>
-
-                </div>
-
-                <div className="col-md-6">
-
-                  <label className="form-label">
-                    Salida
-
-                    <input
-                      className="form-control"
-                      type="date"
-                      value={form.salida || ""}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          salida: e.target.value
-                        })
-                      }
-                      required
-                    />
-
-                  </label>
-
-                </div>
-
-                <div className="col-md-6">
-
-                  <label className="form-label">
-                    Huéspedes
-
-                    <input
-                      className="form-control"
-                      type="number"
-                      min="1"
-                      max="4"
-                      value={form.huespedes || 1}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          huespedes: e.target.value
-                        })
-                      }
-                      required
-                    />
-
-                  </label>
-
-                </div>
-
-                <div className="col-md-6">
-
-                  <label className="form-label">
-                    Habitación
-
-                    <select
-                      className="form-select"
-                      value={form.habitacion || ""}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          habitacion: e.target.value
-                        })
-                      }
+                    <label
+                        htmlFor="codigo"
+                        className="form-label"
                     >
+                        Código de reserva
+                    </label>
 
-                      {catalogo
-                        .filter(h =>
-                          h.estado === "Disponible"
-                          || h.nombre === reserva.habitacion
-                        )
-                        .map(h => (
+                    <input
+                        id="codigo"
+                        className="form-control"
+                        value={codigo}
+                        onChange={e => {
 
-                          <option
-                            key={h.codigo}
-                            value={h.nombre}
-                          >
-                            {h.nombre}
-                          </option>
-
-                        ))}
-
-                    </select>
-
-                  </label>
-
-                </div>
-
-                <div>
-
-                  <button
-                    className="btn btn-success"
-                    type="submit"
-                    disabled={cargando}
-                  >
-                    Guardar cambios
-                  </button>
+                            setCodigo(e.target.value);
+                            setReserva(null);
+                            setPagos(null);
+                            setEditar(false);
+                            setError("");
+                            setMensaje("");
+                        }}
+                        disabled={cargando}
+                        placeholder="DT-XXXXXXXX"
+                        required
+                    />
 
                 </div>
 
-              </form>
+                <div className="col-md-4">
 
+                    <button
+                        type="submit"
+                        className="btn btn-primary w-100"
+                        disabled={cargando}
+                    >
+                        {cargando
+                            ? "Procesando..."
+                            : "Consultar reserva"}
+                    </button>
+
+                </div>
+
+            </form>
+
+            {error && (
+
+                <div
+                    className="alert alert-danger mt-3"
+                    role="alert"
+                >
+                    {error}
+                </div>
             )}
 
-          </>
+            {mensaje && (
 
-        )}
+                <div
+                    className="alert alert-success mt-3"
+                    role="status"
+                >
+                    {mensaje}
+                </div>
+            )}
 
-    </main>
-  );
+            <EstadoReserva reserva={reserva} />
+
+            {reserva && (
+
+                <>
+
+                    <div className="d-flex flex-wrap gap-2 mt-3">
+
+                        {puedeEditar && (
+
+                            <button
+                                type="button"
+                                className="btn btn-outline-primary"
+                                disabled={cargando}
+                                onClick={() => {
+
+                                    setForm(reserva);
+                                    setEditar(!editar);
+                                }}
+                            >
+                                {editar
+                                    ? "Cerrar edición"
+                                    : "Modificar reserva"}
+                            </button>
+                        )}
+
+                        {puedeServicios && (
+
+                            <a
+                                href={enlace(
+                                    "/rf04-servicios-adicionales"
+                                )}
+                                className="btn btn-outline-primary"
+                            >
+                                Servicios adicionales
+                            </a>
+                        )}
+
+                        {puedeCancelar && (
+
+                            <a
+                                href={enlace(
+                                    "/rf05-cancelar-reserva"
+                                )}
+                                className="btn btn-outline-danger"
+                            >
+                                Cancelar reserva
+                            </a>
+                        )}
+
+                    </div>
+
+                    {editar && puedeEditar && (
+
+                        <section className="card shadow-sm mt-4">
+
+                            <div className="card-body">
+
+                                <h3>Modificar estadía</h3>
+
+                                <form
+                                    onSubmit={guardar}
+                                    className="row g-3"
+                                >
+
+                                    <div className="col-md-6">
+
+                                        <label
+                                            htmlFor="editarEntrada"
+                                            className="form-label"
+                                        >
+                                            Entrada
+                                        </label>
+
+                                        <input
+                                            id="editarEntrada"
+                                            type="date"
+                                            className="form-control"
+                                            min={hoy()}
+                                            value={form.entrada || ""}
+                                            onChange={e =>
+                                                setForm({
+                                                    ...form,
+                                                    entrada: e.target.value
+                                                })
+                                            }
+                                            required
+                                        />
+
+                                    </div>
+
+                                    <div className="col-md-6">
+
+                                        <label
+                                            htmlFor="editarSalida"
+                                            className="form-label"
+                                        >
+                                            Salida
+                                        </label>
+
+                                        <input
+                                            id="editarSalida"
+                                            type="date"
+                                            className="form-control"
+                                            min={form.entrada || hoy()}
+                                            value={form.salida || ""}
+                                            onChange={e =>
+                                                setForm({
+                                                    ...form,
+                                                    salida: e.target.value
+                                                })
+                                            }
+                                            required
+                                        />
+
+                                    </div>
+
+                                    <div className="col-md-6">
+
+                                        <label
+                                            htmlFor="editarHuespedes"
+                                            className="form-label"
+                                        >
+                                            Huéspedes
+                                        </label>
+
+                                        <input
+                                            id="editarHuespedes"
+                                            type="number"
+                                            min="1"
+                                            step="1"
+                                            className="form-control"
+                                            value={form.huespedes}
+                                            onChange={e =>
+                                                setForm({
+                                                    ...form,
+                                                    huespedes: e.target.value
+                                                })
+                                            }
+                                            required
+                                        />
+
+                                    </div>
+
+                                    <div className="col-md-6">
+
+                                        <label
+                                            htmlFor="editarHabitacion"
+                                            className="form-label"
+                                        >
+                                            Habitación
+                                        </label>
+
+                                        <select
+                                            id="editarHabitacion"
+                                            className="form-select"
+                                            value={form.habitacion || ""}
+                                            onChange={e =>
+                                                setForm({
+                                                    ...form,
+                                                    habitacion: e.target.value
+                                                })
+                                            }
+                                            required
+                                        >
+
+                                            <option value="">
+                                                Selecciona habitación
+                                            </option>
+
+                                            {catalogo
+                                                .filter(h =>
+                                                    h.nombre === reserva.habitacion ||
+                                                    (
+                                                        h.estado === "Disponible" &&
+                                                        h.capacidad >= Number(form.huespedes)
+                                                    )
+                                                )
+                                                .map(h => (
+
+                                                    <option
+                                                        key={h.codigo}
+                                                        value={h.nombre}
+                                                    >
+                                                        {h.nombre}
+                                                        {" — "}
+                                                        {moneda(h.precio)}
+                                                        /noche
+                                                    </option>
+
+                                                ))}
+
+                                        </select>
+
+                                        <div className="form-text">
+                                            El sistema comprobará la
+                                            disponibilidad al guardar.
+                                        </div>
+
+                                    </div>
+
+                                    <div className="col-12">
+
+                                        <button
+                                            className="btn btn-success"
+                                            type="submit"
+                                            disabled={cargando}
+                                        >
+                                            Guardar cambios
+                                        </button>
+
+                                    </div>
+
+                                </form>
+
+                            </div>
+
+                        </section>
+                    )}
+
+                    {pagos && (
+
+                        <section className="card shadow-sm mt-4">
+
+                            <div className="card-body">
+
+                                <h3 className="mb-4">
+                                    Estado de pago
+                                </h3>
+
+                                <div className="row g-3">
+
+                                    {[
+                                        ["Total reserva", pagos.total, "text-dark"],
+                                        ["Monto pagado", pagos.pagado, "text-success"],
+                                        ["Saldo pendiente", pagos.saldo, "text-primary"]
+                                    ].map(([titulo, monto, color]) => (
+
+                                        <div
+                                            className="col-md-4"
+                                            key={titulo}
+                                        >
+
+                                            <div className="border rounded p-3">
+
+                                                <p className="text-muted">
+                                                    {titulo}
+                                                </p>
+
+                                                <h4 className={color}>
+                                                    {moneda(monto)}
+                                                </h4>
+
+                                            </div>
+
+                                        </div>
+
+                                    ))}
+
+                                </div>
+
+                                {puedePagar && (
+
+                                    <div className="mt-4">
+
+                                        <div className="alert alert-info">
+
+                                            Pago de demostración.
+                                            No se realizará ningún
+                                            cobro bancario real.
+
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-success"
+                                            disabled={cargando}
+                                            onClick={pagar}
+                                        >
+                                            <i className="bi bi-credit-card me-2"></i>
+
+                                            Pagar {moneda(pagos.saldo)}
+
+                                        </button>
+
+                                    </div>
+                                )}
+
+                                {reserva.estado !== "Cancelada" &&
+                                    pagos.saldo === 0 && (
+
+                                        <div className="alert alert-success mt-3">
+                                            No tienes saldo pendiente.
+                                        </div>
+                                    )}
+
+                                <h4 className="mt-4">
+                                    Historial de movimientos
+                                </h4>
+
+                                {pagos.movimientos.length === 0 ? (
+
+                                    <p className="text-muted">
+                                        No existen movimientos registrados.
+                                    </p>
+
+                                ) : (
+
+                                    <div className="table-responsive">
+
+                                        <table className="table table-striped align-middle">
+
+                                            <thead>
+
+                                                <tr>
+                                                    <th>Número</th>
+                                                    <th>Fecha</th>
+                                                    <th>Tipo</th>
+                                                    <th>Monto</th>
+                                                </tr>
+
+                                            </thead>
+
+                                            <tbody>
+
+                                                {pagos.movimientos.map(pago => (
+
+                                                    <tr key={pago.id}>
+
+                                                        <td>{pago.id}</td>
+
+                                                        <td>
+                                                            {new Date(
+                                                                pago.fecha
+                                                            ).toLocaleString("es-CL")}
+                                                        </td>
+
+                                                        <td>
+
+                                                            <span className={
+                                                                "badge " +
+                                                                (
+                                                                    pago.tipo === "PAGO"
+                                                                        ? "bg-success"
+                                                                        : "bg-warning text-dark"
+                                                                )
+                                                            }>
+                                                                {pago.tipo === "PAGO"
+                                                                    ? "Pago"
+                                                                    : "Devolución"}
+                                                            </span>
+
+                                                        </td>
+
+                                                        <td>
+                                                            {moneda(pago.monto)}
+                                                        </td>
+
+                                                    </tr>
+
+                                                ))}
+
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+                                )}
+
+                            </div>
+
+                        </section>
+                    )}
+
+                </>
+            )}
+
+            <a
+                href={
+                    user?.rol === "CLIENTE"
+                        ? "/mis-reservas"
+                        : "/rf06-gestionar-reservas"
+                }
+                className="btn btn-outline-secondary mt-4"
+            >
+                Volver a reservas
+            </a>
+
+        </main>
+    );
 }
